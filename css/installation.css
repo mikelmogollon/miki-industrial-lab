@@ -1,0 +1,51 @@
+/* Guía de instalación y vista de ciclo. */
+.installation-entry {color:#f4f9fc;background:#244963;border:1px solid #6f8da2;border-radius:6px;padding:7px 12px;font-weight:650;font-size:13px}
+.installation-dialog {width:min(850px,94vw);max-width:none;max-height:92dvh;border:1px solid #b2c8d6;border-radius:12px;background:#f5f9fc;color:#18384f;padding:0;overflow:auto}
+.installation-dialog::backdrop {background:#102b40aa}
+.installation-dialog>header {display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 18px;border-bottom:1px solid #d2e0e9;background:#edf4f8}
+.installation-dialog h2 {margin:0;font-size:20px}
+#installationOverview {padding:16px 18px 22px}
+#installationOverview>p {margin-top:0}
+.installation-route {display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}
+.installation-route>div {background:#e7f1f7;border:1px solid #c8dce8;border-radius:6px;padding:10px 12px}
+.installation-route>.route-common {grid-column:1/-1;font-weight:650}
+.installation-route p {margin:4px 0}
+.installation-components {display:grid;grid-template-columns:1fr 1fr;gap:8px 16px;font-size:14px;margin:12px 0 18px}
+.installation-components dt {font-weight:700}.installation-components dd {margin:3px 0 6px;line-height:1.45}
+.installation-dialog.shows-cycle {width:min(1560px,96vw)}
+#installationDemo iframe {width:100%;height:calc(90dvh - 63px);min-height:300px;border:0;display:block}
+.installation-how {padding:7px 10px;border:1px solid #c9dce8;border-radius:6px;background:#edf5fa;margin:0 0 7px;font-size:13px}
+.installation-how summary {cursor:pointer;font-weight:700}
+.installation-how p {margin:6px 0!important}
+.installation-how[open] {max-height:190px;overflow:auto;flex-shrink:0}
+#installationRecommendation {color:#3c6178;font-size:12px}
+.normal-page {background:#f0f5f8;color:#15364d}
+.normal-controls {display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:10px 14px;background:#dfeaf1}
+.normal-controls :is(button,select) {font:inherit;padding:7px 9px;border:1px solid #a7bfce;border-radius:5px;color:#18415e;background:#f9fcfd}
+.normal-layout {display:grid;grid-template-columns:minmax(0,1fr) minmax(270px,27%)}
+.normal-layout .factory-main {padding:12px;gap:8px}
+.normal-layout .scene-canvas {height:clamp(340px,68dvh,620px);min-height:0}
+.normal-layout .scene-shell {min-height:0;flex:none}
+.normal-explanation {min-width:0;padding:12px;background:#f7fafc}
+.normal-explanation h2 {font-size:18px;margin:0 0 8px}
+.normal-explanation p {margin:6px 0;font-size:13px;line-height:1.45}
+.normal-explanation .inspector {padding:9px 0;border:0;position:static;max-height:none;gap:8px}
+.normal-explanation .component-empty {display:none}
+#normalSignals {display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:8px 0}
+#normalSignals div {display:flex;justify-content:space-between;align-items:center;gap:3px;padding:4px;background:#ecf3f7;border-radius:4px;font-size:11px}
+#normalSignals dd {margin:0;background:#dce7ee;border-radius:3px;padding:1px 4px;font-weight:700}
+#normalSignals dd[data-on="1"] {background:#d2eee1;color:#195d44}
+#normalResult:not(:empty) {background:#dbefe5;padding:7px;border-radius:5px;font-weight:700}
+@media(max-width:760px){.normal-layout {display:block}.normal-layout .scene-canvas{height:360px}.installation-components{grid-template-columns:1fr}.installation-dialog h2{font-size:16px}}
+#installationStart {margin-bottom:13px;padding-bottom:12px;border-bottom:1px solid #cbdce7}
+#installationStart h2 {font-size:17px;margin:0 0 6px}
+#installationActions {display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+#installationActions .btn {font-size:12px;min-height:38px;padding:7px 10px}
+#installationHeaderActions:empty {display:none}
+#installationHeaderActions #installationActions {margin:0}
+#learningObjective {font-weight:700}
+@media(max-width:760px){
+ #pilotPlant>#installationStart {padding:12px;margin:0;background:#f6fafc}
+ #pilotPlant>#installationStart p {font-size:13px;line-height:1.45;margin:4px 0}
+ #installationActions .btn {min-height:44px}
+}

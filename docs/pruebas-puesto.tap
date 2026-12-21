@@ -1,0 +1,622 @@
+TAP version 13
+# Subtest: Reordenar mantiene los quince casos, XP, insignias e historial tras guardar y recargar
+ok 1 - Reordenar mantiene los quince casos, XP, insignias e historial tras guardar y recargar
+  ---
+  duration_ms: 2.099
+  type: 'test'
+  ...
+# Subtest: Carrera nueva sigue el itinerario; accesos antiguos sin casos propios se conservan
+ok 2 - Carrera nueva sigue el itinerario; accesos antiguos sin casos propios se conservan
+  ---
+  duration_ms: 0.3681
+  type: 'test'
+  ...
+# Subtest: Repetir tras reordenar utiliza la misma marca permanente y no duplica XP ni insignias
+ok 3 - Repetir tras reordenar utiliza la misma marca permanente y no duplica XP ni insignias
+  ---
+  duration_ms: 25.0127
+  type: 'test'
+  ...
+# Subtest: El itinerario rechaza omisiones, duplicados y módulos desconocidos sin modificar el orden
+ok 4 - El itinerario rechaza omisiones, duplicados y módulos desconocidos sin modificar el orden
+  ---
+  duration_ms: 0.2668
+  type: 'test'
+  ...
+# Subtest: La demostración inicia detenida y avanza alta/lateral y baja/principal sin acceder a datos guardados
+ok 5 - La demostración inicia detenida y avanza alta/lateral y baja/principal sin acceder a datos guardados
+  ---
+  duration_ms: 17.0387
+  type: 'test'
+  ...
+# Subtest: Pausar congela el reloj completo; reanudar conserva caja, etapa y presión
+ok 6 - Pausar congela el reloj completo; reanudar conserva caja, etapa y presión
+  ---
+  duration_ms: 2.5647
+  type: 'test'
+  ...
+# Subtest: La representación consume posición, altura y carrera del mismo snapshot
+ok 7 - La representación consume posición, altura y carrera del mismo snapshot
+  ---
+  duration_ms: 14.9491
+  type: 'test'
+  ...
+# Subtest: Una sola fábrica, referencias únicas y estados no disponibles explícitos
+ok 8 - Una sola fábrica, referencias únicas y estados no disponibles explícitos
+  ---
+  duration_ms: 1.339
+  type: 'test'
+  ...
+# Subtest: Zoom uniforme, ancla conservada y límites de navegación
+ok 9 - Zoom uniforme, ancla conservada y límites de navegación
+  ---
+  duration_ms: 0.3187
+  type: 'test'
+  ...
+# Subtest: Los ejercicios originales permanecen idénticos y ambos puntos de entrada tienen sus recursos
+ok 10 - Los ejercicios originales permanecen idénticos y ambos puntos de entrada tienen sus recursos
+  ---
+  duration_ms: 16.5273
+  type: 'test'
+  ...
+# Subtest: Acercamiento reversible guarda el rectángulo completo y recupera estación previa sin acumulación
+ok 11 - Acercamiento reversible guarda el rectángulo completo y recupera estación previa sin acumulación
+  ---
+  duration_ms: 0.2028
+  type: 'test'
+  ...
+# Subtest: Cambiar componente retiene un único origen; estación, zoom y desplazamiento cancelan la vuelta
+ok 12 - Cambiar componente retiene un único origen; estación, zoom y desplazamiento cancelan la vuelta
+  ---
+  duration_ms: 0.476
+  type: 'test'
+  ...
+# Subtest: Todas las fichas comparten ayuda y nombres claros sin fabricar señales ausentes
+ok 13 - Todas las fichas comparten ayuda y nombres claros sin fabricar señales ausentes
+  ---
+  duration_ms: 0.5865
+  type: 'test'
+  ...
+# Subtest: Clasificación indica proyección y rutas perpendicular/principal sin duplicar la maquinaria
+ok 14 - Clasificación indica proyección y rutas perpendicular/principal sin duplicar la maquinaria
+  ---
+  duration_ms: 0.3922
+  type: 'test'
+  ...
+# Subtest: 1:stop: investigar, diagnosticar, preparar, reparar, restablecer y verificar
+ok 15 - 1:stop: investigar, diagnosticar, preparar, reparar, restablecer y verificar
+  ---
+  duration_ms: 27.3467
+  type: 'test'
+  ...
+# Subtest: 1:fuse: investigar, diagnosticar, preparar, reparar, restablecer y verificar
+ok 16 - 1:fuse: investigar, diagnosticar, preparar, reparar, restablecer y verificar
+  ---
+  duration_ms: 0.5516
+  type: 'test'
+  ...
+# Subtest: 1:coil: investigar, diagnosticar, preparar, reparar, restablecer y verificar
+ok 17 - 1:coil: investigar, diagnosticar, preparar, reparar, restablecer y verificar
+  ---
+  duration_ms: 0.5396
+  type: 'test'
+  ...
+# Subtest: 2:power: investigar, diagnosticar, preparar, reparar, restablecer y verificar
+ok 18 - 2:power: investigar, diagnosticar, preparar, reparar, restablecer y verificar
+  ---
+  duration_ms: 0.3397
+  type: 'test'
+  ...
+# Subtest: 2:align: investigar, diagnosticar, preparar, reparar, restablecer y verificar
+ok 19 - 2:align: investigar, diagnosticar, preparar, reparar, restablecer y verificar
+  ---
+  duration_ms: 0.3749
+  type: 'test'
+  ...
+# Subtest: 2:wire: investigar, diagnosticar, preparar, reparar, restablecer y verificar
+ok 20 - 2:wire: investigar, diagnosticar, preparar, reparar, restablecer y verificar
+  ---
+  duration_ms: 0.3094
+  type: 'test'
+  ...
+# Subtest: Planes no idénticos: contactos, bobina y ajuste mecánico tienen criterios distintos
+ok 21 - Planes no idénticos: contactos, bobina y ajuste mecánico tienen criterios distintos
+  ---
+  duration_ms: 0.6498
+  type: 'test'
+  ...
+# Subtest: No se acredita un cero previo a diagnóstico, aislamiento o bloqueo
+ok 22 - No se acredita un cero previo a diagnóstico, aislamiento o bloqueo
+  ---
+  duration_ms: 0.2057
+  type: 'test'
+  ...
+# Subtest: Instrumento debe comprobarse antes y después; diagnosticar no concede recompensa
+ok 23 - Instrumento debe comprobarse antes y después; diagnosticar no concede recompensa
+  ---
+  duration_ms: 0.2349
+  type: 'test'
+  ...
+# Subtest: Puntas invertidas válidas; pares de igual potencial o referencia incorrecta no
+ok 24 - Puntas invertidas válidas; pares de igual potencial o referencia incorrecta no
+  ---
+  duration_ms: 0.2776
+  type: 'test'
+  ...
+# Subtest: Bloqueo impide la reposición; liberar antes de reparar no está permitido
+ok 25 - Bloqueo impide la reposición; liberar antes de reparar no está permitido
+  ---
+  duration_ms: 0.2558
+  type: 'test'
+  ...
+# Subtest: Reiniciar preparación permite recuperar el flujo e invalida pruebas antiguas
+ok 26 - Reiniciar preparación permite recuperar el flujo e invalida pruebas antiguas
+  ---
+  duration_ms: 0.3837
+  type: 'test'
+  ...
+# Subtest: Ajustar B1 requiere confirmar cinta parada, además de medir alimentación
+ok 27 - Ajustar B1 requiere confirmar cinta parada, además de medir alimentación
+  ---
+  duration_ms: 0.1519
+  type: 'test'
+  ...
+# Subtest: Bornes equivalentes reales: F3:2/BN y K1:14/M1+ son aceptados
+ok 28 - Bornes equivalentes reales: F3:2/BN y K1:14/M1+ son aceptados
+  ---
+  duration_ms: 0.1923
+  type: 'test'
+  ...
+# Subtest: Registro antiguo y mejor marca persisten; repetir solo concede la mejora
+ok 29 - Registro antiguo y mejor marca persisten; repetir solo concede la mejora
+  ---
+  duration_ms: 0.499
+  type: 'test'
+  ...
+# Subtest: Carrera desbloquea con dos causas distintas; Práctica usa un conjunto independiente
+ok 30 - Carrera desbloquea con dos causas distintas; Práctica usa un conjunto independiente
+  ---
+  duration_ms: 1.0161
+  type: 'test'
+  ...
+# Subtest: No se duplican comprobaciones de instrumento equivalentes
+ok 31 - No se duplican comprobaciones de instrumento equivalentes
+  ---
+  duration_ms: 0.4365
+  type: 'test'
+  ...
+# Subtest: Carga y guardado conservan registros previos sin protocolo nuevo
+ok 32 - Carga y guardado conservan registros previos sin protocolo nuevo
+  ---
+  duration_ms: 0.7995
+  type: 'test'
+  ...
+# Subtest: Esquema 1: todos los bornes corresponden al modelo, sin activar navegación
+ok 33 - Esquema 1: todos los bornes corresponden al modelo, sin activar navegación
+  ---
+  duration_ms: 1.7037
+  type: 'test'
+  ...
+# Subtest: Esquema 2: todos los bornes corresponden al modelo, sin activar navegación
+ok 34 - Esquema 2: todos los bornes corresponden al modelo, sin activar navegación
+  ---
+  duration_ms: 0.2377
+  type: 'test'
+  ...
+# Subtest: Esquema 3: todos los bornes corresponden al modelo, sin activar navegación
+ok 35 - Esquema 3: todos los bornes corresponden al modelo, sin activar navegación
+  ---
+  duration_ms: 0.43
+  type: 'test'
+  ...
+# Subtest: Esquema 4: todos los bornes corresponden al modelo, sin activar navegación
+ok 36 - Esquema 4: todos los bornes corresponden al modelo, sin activar navegación
+  ---
+  duration_ms: 0.6495
+  type: 'test'
+  ...
+# Subtest: 1:stop: tensiones, PLC y motor coherentes con el plano
+ok 37 - 1:stop: tensiones, PLC y motor coherentes con el plano
+  ---
+  duration_ms: 21.9833
+  type: 'test'
+  ...
+# Subtest: 1:fuse: tensiones, PLC y motor coherentes con el plano
+ok 38 - 1:fuse: tensiones, PLC y motor coherentes con el plano
+  ---
+  duration_ms: 0.2659
+  type: 'test'
+  ...
+# Subtest: 1:coil: tensiones, PLC y motor coherentes con el plano
+ok 39 - 1:coil: tensiones, PLC y motor coherentes con el plano
+  ---
+  duration_ms: 0.2047
+  type: 'test'
+  ...
+# Subtest: 2:power: tensiones, PLC y motor coherentes con el plano
+ok 40 - 2:power: tensiones, PLC y motor coherentes con el plano
+  ---
+  duration_ms: 0.1389
+  type: 'test'
+  ...
+# Subtest: 2:align: tensiones, PLC y motor coherentes con el plano
+ok 41 - 2:align: tensiones, PLC y motor coherentes con el plano
+  ---
+  duration_ms: 0.1514
+  type: 'test'
+  ...
+# Subtest: 2:wire: tensiones, PLC y motor coherentes con el plano
+ok 42 - 2:wire: tensiones, PLC y motor coherentes con el plano
+  ---
+  duration_ms: 0.2356
+  type: 'test'
+  ...
+# Subtest: Nivel4 stuck: investigación y preparación propia, reparación, rearme, nueva transferencia y XP
+ok 43 - Nivel4 stuck: investigación y preparación propia, reparación, rearme, nueva transferencia y XP
+  ---
+  duration_ms: 28.5907
+  type: 'test'
+  ...
+# Subtest: Nivel4 jam: investigación y preparación propia, reparación, rearme, nueva transferencia y XP
+ok 44 - Nivel4 jam: investigación y preparación propia, reparación, rearme, nueva transferencia y XP
+  ---
+  duration_ms: 0.8963
+  type: 'test'
+  ...
+# Subtest: Nivel4 timing: investigación y preparación propia, reparación, rearme, nueva transferencia y XP
+ok 45 - Nivel4 timing: investigación y preparación propia, reparación, rearme, nueva transferencia y XP
+  ---
+  duration_ms: 0.9448
+  type: 'test'
+  ...
+# Subtest: Sensor B3 conserva el instrumento antes/después y comprobación de sus dos conductores
+ok 46 - Sensor B3 conserva el instrumento antes/después y comprobación de sus dos conductores
+  ---
+  duration_ms: 0.6584
+  type: 'test'
+  ...
+# Subtest: Atasco mecánico no se acredita con ceros eléctricos ni sin caja retenida
+ok 47 - Atasco mecánico no se acredita con ceros eléctricos ni sin caja retenida
+  ---
+  duration_ms: 0.4312
+  type: 'test'
+  ...
+# Subtest: Intervención mecánica completa no exige usar el multímetro
+ok 48 - Intervención mecánica completa no exige usar el multímetro
+  ---
+  duration_ms: 1.8057
+  type: 'test'
+  ...
+# Subtest: Configurar exige captura real, inspección y bloqueo lógico; no aislamiento ni 0 V
+ok 49 - Configurar exige captura real, inspección y bloqueo lógico; no aislamiento ni 0 V
+  ---
+  duration_ms: 0.4518
+  type: 'test'
+  ...
+# Subtest: Intervalo de PT finito y protegido frente a valores arbitrarios o propuesta alterada
+ok 50 - Intervalo de PT finito y protegido frente a valores arbitrarios o propuesta alterada
+  ---
+  duration_ms: 0.5343
+  type: 'test'
+  ...
+# Subtest: Bloqueo de configuración impide Marcha y no se libera antes de aplicar
+ok 51 - Bloqueo de configuración impide Marcha y no se libera antes de aplicar
+  ---
+  duration_ms: 0.4213
+  type: 'test'
+  ...
+# Subtest: Procedimiento solo no regala investigación relevante y las evidencias no confunden atasco con PT
+ok 52 - Procedimiento solo no regala investigación relevante y las evidencias no confunden atasco con PT
+  ---
+  duration_ms: 0.9657
+  type: 'test'
+  ...
+# Subtest: Las descripciones y comprobaciones terminadas no afirman instrumento en problemas no eléctricos
+ok 53 - Las descripciones y comprobaciones terminadas no afirman instrumento en problemas no eléctricos
+  ---
+  duration_ms: 0.4706
+  type: 'test'
+  ...
+# Subtest: TON: IN habilita, ET satura PT, Q vence y ambos se reinician al deshabilitar
+ok 54 - TON: IN habilita, ET satura PT, Q vence y ambos se reinician al deshabilitar
+  ---
+  duration_ms: 1.808
+  type: 'test'
+  ...
+# Subtest: TON rechaza PT inválidos y no suma intervalos negativos o no finitos
+ok 55 - TON rechaza PT inválidos y no suma intervalos negativos o no finitos
+  ---
+  duration_ms: 0.4467
+  type: 'test'
+  ...
+# Subtest: Secuencia sana: E0,E1,E2,E3,E4 y órdenes coordinadas son la misma fuente del GRAFCET
+ok 56 - Secuencia sana: E0,E1,E2,E3,E4 y órdenes coordinadas son la misma fuente del GRAFCET
+  ---
+  duration_ms: 2.1339
+  type: 'test'
+  ...
+# Subtest: B3 clavado sin caja mantiene E0: receptividad falsa y ninguna orden
+ok 57 - B3 clavado sin caja mantiene E0: receptividad falsa y ninguna orden
+  ---
+  duration_ms: 0.2549
+  type: 'test'
+  ...
+# Subtest: Atasco y PT corto producen causas físicas observables distintas, no mensajes intercambiables
+ok 58 - Atasco y PT corto producen causas físicas observables distintas, no mensajes intercambiables
+  ---
+  duration_ms: 0.8918
+  type: 'test'
+  ...
+# Subtest: Durante el atasco M2 gira pero la caja permanece retenida; no hay movimiento con Paro
+ok 59 - Durante el atasco M2 gira pero la caja permanece retenida; no hay movimiento con Paro
+  ---
+  duration_ms: 0.3409
+  type: 'test'
+  ...
+# Subtest: Paro en transferencia reinicia TON no retentivo; Marcha reanuda sin saltar posiciones
+ok 60 - Paro en transferencia reinicia TON no retentivo; Marcha reanuda sin saltar posiciones
+  ---
+  duration_ms: 0.2172
+  type: 'test'
+  ...
+# Subtest: Confirmación simultánea a PT gana; PT 0,0001 s anterior alarma y posterior confirma
+ok 61 - Confirmación simultánea a PT gana; PT 0,0001 s anterior alarma y posterior confirma
+  ---
+  duration_ms: 0.2661
+  type: 'test'
+  ...
+# Subtest: Tamaño de avance no altera la recepción ni permite saltar sensores
+ok 62 - Tamaño de avance no altera la recepción ni permite saltar sensores
+  ---
+  duration_ms: 0.3146
+  type: 'test'
+  ...
+# Subtest: La misma caja no genera recepciones duplicadas; load exige paro y nueva Marcha
+ok 63 - La misma caja no genera recepciones duplicadas; load exige paro y nueva Marcha
+  ---
+  duration_ms: 0.3466
+  type: 'test'
+  ...
+# Subtest: Una alarma no se elimina con Marcha/load/rearme no autorizado y conserva captura
+ok 64 - Una alarma no se elimina con Marcha/load/rearme no autorizado y conserva captura
+  ---
+  duration_ms: 0.3418
+  type: 'test'
+  ...
+# Subtest: Nivel 4 stuck: intervención específica, recuperación y transferencia nueva
+ok 65 - Nivel 4 stuck: intervención específica, recuperación y transferencia nueva
+  ---
+  duration_ms: 21.508
+  type: 'test'
+  ...
+# Subtest: Nivel 4 jam: intervención específica, recuperación y transferencia nueva
+ok 66 - Nivel 4 jam: intervención específica, recuperación y transferencia nueva
+  ---
+  duration_ms: 0.5886
+  type: 'test'
+  ...
+# Subtest: Nivel 4 timing: intervención específica, recuperación y transferencia nueva
+ok 67 - Nivel 4 timing: intervención específica, recuperación y transferencia nueva
+  ---
+  duration_ms: 0.5475
+  type: 'test'
+  ...
+# Subtest: Aislamiento corta todos los nodos locales; la fuente permanece a 24 V
+ok 68 - Aislamiento corta todos los nodos locales; la fuente permanece a 24 V
+  ---
+  duration_ms: 0.6347
+  type: 'test'
+  ...
+# Subtest: Preparación lógica impide Marcha aun sin aislar y parámetros arbitrarios no autorizan reparación
+ok 69 - Preparación lógica impide Marcha aun sin aislar y parámetros arbitrarios no autorizan reparación
+  ---
+  duration_ms: 0.429
+  type: 'test'
+  ...
+# Subtest: Reparar o rearmar sin preparar no concede éxito ni modifica la causa
+ok 70 - Reparar o rearmar sin preparar no concede éxito ni modifica la causa
+  ---
+  duration_ms: 0.2708
+  type: 'test'
+  ...
+# Subtest: Progreso anterior y desbloqueo de nivel 4 conservan dos casos distintos y Práctica aislada
+ok 71 - Progreso anterior y desbloqueo de nivel 4 conservan dos casos distintos y Práctica aislada
+  ---
+  duration_ms: 0.7085
+  type: 'test'
+  ...
+# Subtest: Rearme del sensor en E0 utiliza TR0 sin inventar una etapa de alarma ni admitir rearmes repetidos
+ok 72 - Rearme del sensor en E0 utiliza TR0 sin inventar una etapa de alarma ni admitir rearmes repetidos
+  ---
+  duration_ms: 0.12
+  type: 'test'
+  ...
+# Subtest: Preparar otra caja no salta una etapa pausada ni borra una transferencia en curso
+ok 73 - Preparar otra caja no salta una etapa pausada ni borra una transferencia en curso
+  ---
+  duration_ms: 0.1329
+  type: 'test'
+  ...
+# Subtest: Nivel 4 otorga una sola mejor puntuación por caso y conserva historial al repetir
+ok 74 - Nivel 4 otorga una sola mejor puntuación por caso y conserva historial al repetir
+  ---
+  duration_ms: 3.0718
+  type: 'test'
+  ...
+# Subtest: Clasificación sana de alta: extensión y retorno, un desvío y ninguna recepción duplicada
+ok 75 - Clasificación sana de alta: extensión y retorno, un desvío y ninguna recepción duplicada
+  ---
+  duration_ms: 4.9819
+  type: 'test'
+  ...
+# Subtest: Caja baja atraviesa principal sin activar Y1 ni extender A1
+ok 76 - Caja baja atraviesa principal sin activar Y1 ni extender A1
+  ---
+  duration_ms: 2.0291
+  type: 'test'
+  ...
+# Subtest: Avería coil: evidencia distinta, procedimiento específico y nueva clasificación
+ok 77 - Avería coil: evidencia distinta, procedimiento específico y nueva clasificación
+  ---
+  duration_ms: 24.0058
+  type: 'test'
+  ...
+# Subtest: Avería pressure: evidencia distinta, procedimiento específico y nueva clasificación
+ok 78 - Avería pressure: evidencia distinta, procedimiento específico y nueva clasificación
+  ---
+  duration_ms: 3.4451
+  type: 'test'
+  ...
+# Subtest: Avería feedback: evidencia distinta, procedimiento específico y nueva clasificación
+ok 79 - Avería feedback: evidencia distinta, procedimiento específico y nueva clasificación
+  ---
+  duration_ms: 2.1318
+  type: 'test'
+  ...
+# Subtest: V5 cerrado conserva energía, D5 descarga y asegurar A1 impide movimiento al reponer
+ok 80 - V5 cerrado conserva energía, D5 descarga y asegurar A1 impide movimiento al reponer
+  ---
+  duration_ms: 0.217
+  type: 'test'
+  ...
+# Subtest: Paro durante extensión retira Y1 pero el cilindro retorna con aire, exige rearme
+ok 81 - Paro durante extensión retira Y1 pero el cilindro retorna con aire, exige rearme
+  ---
+  duration_ms: 0.4632
+  type: 'test'
+  ...
+# Subtest: Pérdida de presión en extensión detiene el actuador al caer bajo el umbral y dispara por falta de posición
+ok 82 - Pérdida de presión en extensión detiene el actuador al caer bajo el umbral y dispara por falta de posición
+  ---
+  duration_ms: 0.8812
+  type: 'test'
+  ...
+# Subtest: Falta de a0 físico/senal bloquea inicio o supervisa retorno sin falsificar posición
+ok 83 - Falta de a0 físico/senal bloquea inicio o supervisa retorno sin falsificar posición
+  ---
+  duration_ms: 0.9328
+  type: 'test'
+  ...
+# Subtest: Medidas de voltaje coherentes con bobina abierta y aislamiento, presión separada
+ok 84 - Medidas de voltaje coherentes con bobina abierta y aislamiento, presión separada
+  ---
+  duration_ms: 0.759
+  type: 'test'
+  ...
+# Subtest: Ninguna intervención admite saltar descarga, manómetro o aseguramiento; ajuste acotado
+ok 85 - Ninguna intervención admite saltar descarga, manómetro o aseguramiento; ajuste acotado
+  ---
+  duration_ms: 1.3733
+  type: 'test'
+  ...
+# Subtest: Nivel 5 desbloquea tras dos causas diferentes de nivel 4 y mantiene datos anteriores
+ok 86 - Nivel 5 desbloquea tras dos causas diferentes de nivel 4 y mantiene datos anteriores
+  ---
+  duration_ms: 1.1495
+  type: 'test'
+  ...
+# Subtest: Repetir casos no crea XP infinito y dominio exige las tres causas
+ok 87 - Repetir casos no crea XP infinito y dominio exige las tres causas
+  ---
+  duration_ms: 9.1437
+  type: 'test'
+  ...
+# Subtest: Tamaño de paso y valores inválidos no alteran clasificación ni permiten nuevas cajas en movimiento
+ok 88 - Tamaño de paso y valores inválidos no alteran clasificación ni permiten nuevas cajas en movimiento
+  ---
+  duration_ms: 1.5991
+  type: 'test'
+  ...
+# Subtest: Los bornes del plano 5 corresponden a nodos eléctricos reales y el grafo representa todas sus transiciones
+ok 89 - Los bornes del plano 5 corresponden a nodos eléctricos reales y el grafo representa todas sus transiciones
+  ---
+  duration_ms: 1.7143
+  type: 'test'
+  ...
+# Subtest: Recuperación de Paro sin alarma permite un nuevo inicio deliberado y no repara una causa
+ok 90 - Recuperación de Paro sin alarma permite un nuevo inicio deliberado y no repara una causa
+  ---
+  duration_ms: 0.7237
+  type: 'test'
+  ...
+# Subtest: La acción de pérdida de aire deja actuar la supervisión: presión dinámica y alarma sin recepción
+ok 91 - La acción de pérdida de aire deja actuar la supervisión: presión dinámica y alarma sin recepción
+  ---
+  duration_ms: 0.5878
+  type: 'test'
+  ...
+# Subtest: Nivel 3 bsignal: avería real, protocolo completo, transferencia y XP
+ok 92 - Nivel 3 bsignal: avería real, protocolo completo, transferencia y XP
+  ---
+  duration_ms: 22.8712
+  type: 'test'
+  ...
+# Subtest: Nivel 3 kcoil: avería real, protocolo completo, transferencia y XP
+ok 93 - Nivel 3 kcoil: avería real, protocolo completo, transferencia y XP
+  ---
+  duration_ms: 0.8755
+  type: 'test'
+  ...
+# Subtest: Nivel 3 fpower: avería real, protocolo completo, transferencia y XP
+ok 94 - Nivel 3 fpower: avería real, protocolo completo, transferencia y XP
+  ---
+  duration_ms: 0.9088
+  type: 'test'
+  ...
+# Subtest: Supervisión detiene las órdenes y repetir Marcha permite contrastar señales
+ok 95 - Supervisión detiene las órdenes y repetir Marcha permite contrastar señales
+  ---
+  duration_ms: 1.2366
+  type: 'test'
+  ...
+# Subtest: Paro, aislamiento y bloqueo impiden desplazamiento y reposición incompatibles
+ok 96 - Paro, aislamiento y bloqueo impiden desplazamiento y reposición incompatibles
+  ---
+  duration_ms: 0.3
+  type: 'test'
+  ...
+# Subtest: Proceso sano mueve ambas cintas en puente, libera CV-01 y cuenta una vez por caja
+ok 97 - Proceso sano mueve ambas cintas en puente, libera CV-01 y cuenta una vez por caja
+  ---
+  duration_ms: 0.3909
+  type: 'test'
+  ...
+# Subtest: Tamaño de tick no salta detecciones; negativos no mueven y cuenta igual
+ok 98 - Tamaño de tick no salta detecciones; negativos no mueven y cuenta igual
+  ---
+  duration_ms: 0.4987
+  type: 'test'
+  ...
+# Subtest: Preparar no acredita pasos mediante seleccionar puntos o ceros arbitrarios
+ok 99 - Preparar no acredita pasos mediante seleccionar puntos o ceros arbitrarios
+  ---
+  duration_ms: 0.1649
+  type: 'test'
+  ...
+# Subtest: Nuevo nivel respeta dos casos distintos, práctica aislada y datos anteriores
+ok 100 - Nuevo nivel respeta dos casos distintos, práctica aislada y datos anteriores
+  ---
+  duration_ms: 1.1848
+  type: 'test'
+  ...
+# Subtest: Repetir una avería no genera XP ilimitados; dominio exige tres causas
+ok 101 - Repetir una avería no genera XP ilimitados; dominio exige tres causas
+  ---
+  duration_ms: 2.1021
+  type: 'test'
+  ...
+# Subtest: Tras cerrar se puede probar otra caja sin duplicar recompensa o historial
+ok 102 - Tras cerrar se puede probar otra caja sin duplicar recompensa o historial
+  ---
+  duration_ms: 0.7415
+  type: 'test'
+  ...
+1..102
+# tests 102
+# suites 0
+# pass 102
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 211.9258

@@ -1,0 +1,175 @@
+[data-pilot] [hidden]{display:none!important}
+[data-pilot] .wrap{max-width:1680px;padding:0 20px 24px}
+[data-pilot] .wrap>.masthead,[data-pilot] .wrap>.courseNav,[data-pilot] .wrap>.learningMode,[data-pilot] .wrap>.learningAccess,[data-pilot] .wrap>.title,[data-pilot] .wrap>.career{display:none}
+.pilot-header{display:flex;align-items:center;gap:18px;flex-wrap:wrap;padding:15px clamp(16px,4vw,48px);background:#123149;color:#f1f6fa}
+.pilot-header div{margin-right:auto}.pilot-header p,.pilot-header h1{margin:3px 0}.pilot-header h1{font-size:clamp(19px,3vw,27px)}.pilot-header p{font-size:13px}.pilot-header a,.pilot-header summary{color:white;font-weight:650}.pilot-header details{max-width:360px}.pilot-header details p{line-height:1.45}
+#pilotPhase{background:#dcebf4;color:#18384e;padding:7px 12px;border-radius:6px;font-size:13px}
+#level5Content:not(.hidden){display:block}
+#pilotNavigation{padding:8px 0}
+#pilotControls .ctrl{margin:0;gap:7px}#pilotControls .btn,#pilotNavigation select{min-height:40px}
+#pilotAlarm{padding:8px 12px;border:1px solid #bd7770;background:#fbe9e6;color:#7c2a26;margin:7px 0;border-radius:6px}
+#pilotAlarm:empty,#pilotLatest:empty{display:none}
+#pilotTabRail{display:flex;align-items:center;gap:5px;background:#f9fbfd;border:1px solid #d4e0e7;border-radius:8px;margin:7px 0;padding:5px}
+#pilotTabRail>.btn{flex:none}
+#pilotTabRail .tabs{margin:0;border:0;background:transparent;padding:0;flex:1}
+#pilotTabRail button[aria-pressed=true]{background:#12334c;color:white}
+#pilotTabRail button[aria-selected=false]{background:transparent;color:#415d72}
+.pilot-evidence{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:12px;color:#3e5a70}
+#pilotReset{margin-left:auto}
+#pilotPlant{min-height:0;border:1px solid #cbd9e3;background:#edf2f6;border-radius:10px}
+#pilotPlant .factory-main{padding:12px;gap:9px}
+#pilotPlant .scene-canvas{height:clamp(335px,calc(100dvh - 330px),710px)}
+#pilotPlant .inspector{position:static;max-height:none;min-height:100%;gap:13px}
+.pilot-plant-actions,.pilot-relations{display:flex;flex-wrap:wrap;gap:8px}
+.pilot-relations{margin-top:11px}.pilot-relations .btn{font-size:12px}
+#pilotLinkedSignal{padding:12px;border-left:3px solid #ad772a;background:#fff3df;color:#30291c;font-weight:700;margin:12px 0}
+[data-pilot] .diagnostic-card:has(.diagnostic-desk[hidden]){display:none}
+[data-pilot] .diagnostic-card{margin:0}
+[data-pilot] #sortingDiagnose .diagnoses{gap:8px}
+[data-pilot] .sorting-plc{white-space:pre-wrap;overflow-wrap:anywhere}
+[data-pilot] svg [data-component].is-related:not(.factory-part) :is(rect,circle){stroke:#ad772a;stroke-width:4px}
+@media(max-width:760px){
+ [data-pilot] .wrap{padding:0 10px 18px}
+ .pilot-header{gap:10px;padding:10px 12px}
+ .pilot-header div{width:100%}
+ #pilotTabRail{flex-direction:column;align-items:stretch}
+ #pilotTabRail .tabs{display:flex;flex-wrap:nowrap;overflow-x:auto}
+ #pilotTabRail .tabs button{min-height:44px;flex:none}
+ #pilotPlant .scene-canvas{height:445px}
+ #pilotPlant .inspector{border-radius:0 0 10px 10px}
+ #pilotControls .btn,#pilotNavigation select{min-height:44px}
+}
+
+/* Puesto de clasificación. Solo se carga en el piloto. */
+[data-pilot] .wrap {max-width:1840px;padding-inline:clamp(10px,1.8vw,32px)}
+.pilot-header {padding-block:10px}
+#pilotNavigation {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:5px 10px}
+#pilotTabRail,#pilotAlarm {grid-column:1/-1}
+#pilotControls {grid-column:1;grid-row:1}
+.pilot-session {grid-column:2;grid-row:1;display:flex;gap:6px}
+.pilot-secondary {position:relative;font-size:13px;border-radius:6px;padding:10px;background:#f5f9fc;color:#2b4b62}
+.pilot-secondary>div {position:absolute;top:100%;left:0;z-index:8;min-width:256px;padding:8px;display:grid;gap:5px;background:white;border:1px solid #c4d5df;border-radius:6px;box-shadow:0 6px 16px #193b5320}
+#pilotTabRail {margin:0}
+#pilotPlant {grid-template-columns:minmax(0,3fr) minmax(300px,1fr);align-items:stretch}
+#pilotPlant .scene-canvas {height:clamp(390px,calc(100dvh - 256px),800px)}
+#pilotPlant .inspector {min-width:0;overflow:auto}
+#pilotBrief {min-width:0;padding:12px;background:#f6fafc;border:1px solid #d1e0e8;border-radius:8px;color:#24465e}
+#pilotBrief h2 {font-size:17px;margin:0 0 5px}
+#pilotBrief p {margin:5px 0;line-height:1.45;font-size:13px}
+#pilotBrief summary {cursor:pointer;font-size:13px;font-weight:650}
+#pilotBrief dl {font-size:12px;margin:6px 0}
+#pilotBrief dl div {display:grid;grid-template-columns:minmax(78px,1fr) 2fr;gap:6px;padding:4px 0}
+#pilotBrief dt {font-weight:650}#pilotBrief dd {margin:0}
+.pilot-progress {border-top:1px solid #d4e2ea;padding-top:8px;margin-top:9px}
+.pilot-progress ol {display:flex;flex-wrap:wrap;gap:5px;list-style:none;padding:0;margin:0 0 7px}
+.pilot-progress li {font-size:11px;border:1px solid #d5e1e9;border-radius:5px;padding:4px 6px}
+.pilot-progress li[aria-current] {background:#193b54;color:#fff;border-color:#193b54}
+.pilot-progress li.is-done {background:#e7f3ed;color:#255a47}
+#pilotNext {font-weight:650}
+#pilotProcedure {margin-top:5px;font-size:12px}
+[data-pilot] .bench.diagnostic-desk {grid-template-columns:minmax(0,1fr) minmax(290px,26%);gap:12px}
+[data-pilot] #workflow5 .workflow-task:not(:empty) {margin:6px 0}
+[data-pilot] #workflow5 .workflow-current {display:none}
+[data-pilot] .desk-tools>.tabview {padding:10px!important;border:1px solid #d1dfe8;border-radius:8px;background:#fff}
+#pilotPressurePanel {padding:12px;border:1px solid #cbdbe5;border-radius:8px;background:#f6fafc}
+#pilotPressure {display:block;font-size:32px;font-variant-numeric:tabular-nums;margin:5px 0 8px}
+#pilotPressureDetails {font-size:13px;line-height:1.55;margin-top:8px}
+[data-pilot] #sortingPneumatic .pneumatic-scroll {overflow:auto;max-height:calc(100% - 150px)}
+[data-pilot] #sortingPneumatic .sort-pneumatic {width:100%;max-width:900px}
+.pilot-plc {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.pilot-signal-group,.pilot-control-live {min-width:0;background:#f4f8fb;border:1px solid #d5e2eb;border-radius:8px;padding:10px}
+.pilot-control-live {grid-column:1/-1}
+.pilot-plc h4 {margin:0 0 6px;color:#24475f}
+.pilot-plc details {font-size:13px;margin-bottom:8px}.pilot-plc details p {margin:5px 0}
+.pilot-signal {display:grid;grid-template-columns:52px minmax(0,1fr) 27px;gap:7px;align-items:center;padding:8px 5px;border-top:1px solid #d7e4eb;font-size:13px}
+.pilot-signal :is(span,small) {display:block}.pilot-signal small {color:#3c5c73;line-height:1.4}
+.pilot-signal>b {display:grid;place-items:center;border:1px solid #cfdce5;border-radius:5px;height:26px}
+.pilot-signal[data-on="1"]>b {background:#d9eee3;color:#185d42}
+.pilot-signal.is-related {border-inline-start:3px solid #a5742d;background:#fff3df}
+#pilotAlarmExplanation {font-size:13px;margin:6px 0}
+[data-pilot] .grafcet-layout {grid-template-columns:minmax(0,1fr) minmax(190px,26%);gap:8px}
+[data-pilot] .grafcet-drawing {max-height:56dvh;overflow:auto}
+[data-pilot] .grafcet-context {position:static}
+[data-pilot] .grafcet-diagram {max-width:none}
+[data-pilot] .grafcet-live {position:static}
+[data-pilot] .desk-mobile-nav {display:none}
+@media(min-width:950px) {
+  [data-pilot] .bench.diagnostic-desk:not(.expanded) {height:calc(100dvh - 190px);min-height:480px}
+  [data-pilot] .bench.diagnostic-desk {overflow:hidden;display:grid}
+  [data-pilot] .desk-tools {height:100%;overflow:auto}
+  [data-pilot] .desk-workspace>.tabview.active:has(.circuit-scroll) {height:100%}
+}
+@media(max-width:949px) {
+  [data-pilot] .bench.diagnostic-desk {grid-template-columns:minmax(0,1fr)}
+  [data-pilot] #level5Content[data-tool="sortingScheme"] .desk-mobile-nav {display:flex}
+  [data-pilot] .grafcet-layout {grid-template-columns:minmax(0,1fr)}
+  #pilotPlant {grid-template-columns:minmax(0,1fr) minmax(245px,34%)}
+}
+@media(max-width:650px) {
+  .pilot-plc {grid-template-columns:minmax(0,1fr)}
+  #pilotNavigation {grid-template-columns:minmax(0,1fr)}
+  .pilot-session {grid-column:1;grid-row:auto}
+  #pilotPlant .scene-canvas {height:380px;min-height:0}
+  #pilotTabRail {flex-direction:row;align-items:center}
+  #pilotTabRail .tabs {min-width:0}
+  [data-pilot] .pilot-secondary>div {position:static}
+}
+#pilotActions ol {display:block;margin:6px 0;padding-left:18px;list-style:decimal}
+#pilotActions li {border:0;padding:2px;background:none}
+
+#pilotPlant .component-ref {font-size:34px;margin-bottom:3px}
+#pilotPlant .component-function {margin:10px 0}
+#pilotPlant .relations {margin-block:8px}
+#pilotPlant .relations div {margin-bottom:6px}
+#pilotPlant .component-help {margin-top:8px;padding-top:7px}
+#pilotPlant .inspector {gap:10px}
+@media(min-width:780px) and (max-width:949px) {
+  [data-pilot] #level5Content[data-tool="sortingScheme"] .bench.diagnostic-desk {
+    grid-template-columns:minmax(0,1fr) minmax(245px,33%);
+    height:calc(100dvh - 230px);
+    min-height:480px;
+    overflow:hidden;
+  }
+  [data-pilot] #level5Content[data-tool="sortingScheme"] .desk-tools {height:100%;overflow:auto}
+  [data-pilot] #level5Content[data-tool="sortingScheme"] .desk-mobile-nav {display:none}
+  [data-pilot] #sortingScheme.tabview.active:has(.circuit-scroll) {height:100%}
+  [data-pilot] .desk-tools .measurement {display:flex!important}
+}
+@media(max-width:779px) {
+  [data-pilot] #sortingScheme.tabview.active:has(.circuit-scroll) {height:clamp(395px,58dvh,480px);min-height:0}
+}
+
+/* Aprendizaje del piloto, integrado en la mesa y sus instrumentos. */
+[data-pilot] .wrap {max-width:none;width:95%;padding-inline:0}
+.pilot-modes {display:flex;gap:5px;align-items:center;font-size:13px}
+.pilot-modes a {padding:6px 9px;border-radius:5px}
+.pilot-modes a[aria-current] {background:#dcebf4;color:#18384e;text-decoration:none}
+.pilot-access {margin:24px auto;padding:22px;width:min(720px,95%);background:#fff;border:1px solid #cbd9e3;border-radius:8px}
+#pilotLearning {margin-top:9px;border-top:1px solid #d4e2ea;padding-top:8px}
+#pilotLearning h3 {font-size:15px;margin:5px 0}
+#pilotTrainingToggle {display:flex;align-items:center;gap:7px;font-size:13px;font-weight:650}
+#pilotTraining {margin:0;width:16px;height:16px;accent-color:#215273}
+#learningHow {margin-top:8px}
+#learningHow p {color:#38566a}
+#learningRequirements {margin:9px 0;padding:8px 10px;border-inline-start:3px solid #719bb3;background:#eaf3f8;color:#21475f;border-radius:5px}
+#learningRequirements h4 {font-size:13px;margin:0 0 5px}
+#learningRequirements ul {margin:0 0 5px;padding-left:17px;font-size:12px;line-height:1.45}
+#learningRequirements .btn,#pilotLearning .btn {font-size:12px;margin:2px 3px 2px 0;min-height:34px}
+#learningFeedback,#learningHintText {font-size:13px;line-height:1.45;color:#21475f;background:#eaf3f8;border-radius:5px;padding:8px;margin:7px 0}
+#learningFeedback:empty,#learningHintText:empty {display:none}
+#learningQuestion {padding:7px 0}
+#learningQuestion .btn[aria-pressed=true] {background:#d8ebf5;border-color:#497a98}
+#learningQuestion>div {display:grid;gap:5px;margin-top:5px}
+#pilotPressurePanel .btn {margin-bottom:7px}
+.pilot-report-learning {padding:10px 14px;border-inline-start:3px solid #62937f;background:#eff7f3;border-radius:4px}
+.pilot-report-learning h3 {margin:0 0 5px}
+@media(max-width:650px){
+  [data-pilot] .wrap {width:calc(100% - 20px)}
+  .pilot-modes {order:1}
+  #learningRequirements .btn,#pilotLearning .btn {min-height:44px}
+}
+#learningRoute {margin-top:6px}
+#learningRoute ol {padding-left:19px;font-size:12px;line-height:1.5}
+#learningRoute li[data-done=true] {color:#205c46}
+#pilotJumpGuide {display:none}
+@media(max-width:779px){#pilotJumpGuide {display:inline-flex;align-items:center}}

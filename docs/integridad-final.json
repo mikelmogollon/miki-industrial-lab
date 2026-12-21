@@ -1,0 +1,13 @@
+{
+  "base": "Última entrega local v0.7.0 Fase 1; copia original y ZIP anterior intactos",
+  "changed": [
+    "css\\factory.css",
+    "index.html",
+    "js\\factory-camera.js",
+    "js\\factory-explorer.js",
+    "js\\factory-scene.js",
+    "tests\\factory.test.cjs"
+  ],
+  "unchanged": "Todos los restantes archivos originales, incluidos los motores, quince casos, almacenamiento y ejercicios.html",
+  "sha256Exercises": "b92a399a227ac41fe4ef03651b9751b991aa949c76e4366590ab46cfbdd7f03e"
+}
