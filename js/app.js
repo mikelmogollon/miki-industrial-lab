@@ -1,19 +1,26 @@
 // Controlador v0.3.2: el modo Carrera altera progreso; Práctica libre es aislada.
 (()=>{
  const $=id=>document.getElementById(id),sim=Miki.Simulation,ui=Miki.UI,levels=Miki.Learning.availableLevels();
- const pilot=Miki.Pilot;
+ const pilot=Miki.Pilot, routes=MikiNavigation;
+ const entry=routes.parse(location.search,Boolean(pilot));
+ // El tercer caso del nivel 5 tiene una única interfaz: el piloto.
+ if(!pilot&&entry.level===5&&entry.caseNumber===3){location.replace(routes.route(5,entry.mode));return}
  const states=Object.fromEntries(levels.map(l=>[l,sim.create(l)]));
  const isolatedPractice=pilot?.mode==='practice';
  let store;try{store=isolatedPractice?{getItem:()=>null,setItem:()=>{}}:localStorage}catch{store={getItem(){throw Error('blocked')},setItem(){throw Error('blocked')}}}
  const loaded=Miki.Storage.load(store),progress=loaded.data,journey=Miki.Learning.session(progress);
- if(isolatedPractice)journey.change('practice');
+ if(entry.mode==='practice')journey.change('practice');
+ let nav;
+ function navState(){return {mode:journey.mode,level:activeLevel,number:activeLevel===5?routes.caseNumber(states[5].fault):3,access:journey.access,progress:journey.progress}}
+ function syncNav(){nav?.update(navState())}
+ function syncURL(){try{history.replaceState(null,'',routes.route(activeLevel,journey.mode,activeLevel===5?routes.caseNumber(states[5].fault):3))}catch{}}
  const pilotAccess=pilot?journey.access(5):null;
- if(pilot&&!pilotAccess.unlocked){pilot.mount({access:pilotAccess});return}
+ if(pilot&&!pilotAccess.unlocked){pilot.mount({access:pilotAccess});routes.mount({mode:journey.mode,level:5,access:journey.access,progress:journey.progress});return}
  if(!isolatedPractice)Miki.Learning.rememberAccess(progress);
  let recoverySafe=true;
  for(const item of loaded.recovery){try{store.setItem(item.key+'-recovery-'+Date.now(),item.raw)}catch{recoverySafe=false}}
- let stored=recoverySafe&&Miki.Storage.save(store,progress),activeLevel=levels[0];
- function refreshProgress(){ui.careerRender(progress,stored,loaded.warnings);ui.updateJourney(progress,journey)}
+ let stored=journey.mode==='career'?recoverySafe&&Miki.Storage.save(store,progress):loaded.available,activeLevel=levels[0];
+ function refreshProgress(){ui.careerRender(progress,stored,loaded.warnings);ui.updateJourney(progress,journey);syncNav()}
  function save(){Miki.Learning.rememberAccess(progress);stored=recoverySafe&&Miki.Storage.save(store,progress);refreshProgress()}
  function render(l){
   sim.settle(states[l]);const s=states[l];
@@ -30,9 +37,15 @@
    if(l===5)pilot?.render(s,sim.snapshot(s));
    if(completed){const def=Miki.levels[l].faults[s.fault];ui.report({mode:'practice',id:s.id,level:l,fault:s.fault,name:def.name,explanation:def.explanation,evidence:def.evidence,repair:def.repair,verification:l>=4?Miki.levels[l].verification:l===3?'Nueva transferencia confirmada por B3 e I0.4; contador incrementado.':l===1?'M1 arranca tras restablecer alimentación y dar Marcha.':'Una nueva caja activa I0.2 y aumenta el contador.',score:null,xp:0,checkCount:s.checks.size,mistakes:s.mistakes,events:s.events.slice(),intervention:Miki.Intervention.summary(s)})}
   }
-  ui.updateJourney(progress,journey);
+  ui.updateJourney(progress,journey);syncNav();
  }
- function next(l){if(pilot){location.href='index.html';return}const nextFault=journey.next(l,states[l].fault);if(nextFault)reset(l,nextFault)}
+ function next(l){const nextFault=journey.next(l,states[l].fault);if(!nextFault)return;if(l===5){openSortingCase(routes.caseNumber(nextFault));return}reset(l,nextFault)}
+ function openSortingCase(number){
+  if(!journey.access(5).unlocked){ui.accessMessage(journey.access(5).reason);return}
+  if(activeLevel===5&&number===routes.caseNumber(states[5].fault))return;
+  if(pilot||number===3||activeLevel!==5){location.href=routes.route(5,journey.mode,number);return}
+  reset(5,routes.sortingCases[number-1]);syncURL();syncNav();
+ }
  function reset(l,fault=states[l].fault){
   states[l]=sim.create(l,fault);
   document.querySelectorAll('input[name="'+ui.ids[l].cause+'"]').forEach(e=>e.checked=false);
@@ -47,17 +60,21 @@
  function openLevel(l){
   const result=journey.access(l);
   if(!result.unlocked){ui.accessMessage(result.reason);return false}
+  if(pilot){if(l!==5)location.href=routes.route(l,journey.mode);return true}
+  if(l===5&&activeLevel!==5){location.href=routes.route(5,journey.mode);return true}
+  if(l===activeLevel)return true;
   if(activeLevel>=4&&l!==activeLevel&&sim.snapshot(states[activeLevel]).ticking){sim.action(states[activeLevel],'stop');ui.render(states[activeLevel])}
-  activeLevel=l;ui.showLevel(l);ui.accessMessage('');ui.updateJourney(progress,journey);window.scrollTo({top:0,behavior:'smooth'});return true;
+  activeLevel=l;ui.showLevel(l);ui.accessMessage('');ui.updateJourney(progress,journey);syncURL();syncNav();window.scrollTo({top:0,behavior:'smooth'});return true;
  }
  function changeMode(mode){
   if(pilot||!journey.change(mode))return;
   // No se permite terminar en Carrera un caso iniciado en Práctica, o viceversa.
-  for(const l of levels)reset(l,Miki.Learning.faults(l)[0]);
+  const sortingFault=states[5].fault;
+  for(const l of levels)reset(l,l===5?sortingFault:Miki.Learning.faults(l)[0]);
   if(!journey.access(activeLevel).unlocked)activeLevel=levels[0];
   ui.showLevel(activeLevel);
   ui.accessMessage(mode==='practice'?'Práctica libre: puedes investigar cualquier nivel disponible sin modificar XP, insignias, historial ni desbloqueos.':'Modo Carrera: completa dos casos distintos de cada nivel para avanzar.');
-  refreshProgress();window.scrollTo({top:0,behavior:'smooth'});
+  refreshProgress();syncURL();window.scrollTo({top:0,behavior:'smooth'});
  }
  ui.setup({
   sequenceView:l=>{const s=states[l];s.checks.add('grafcet');sim.action(s,'observe');if(sim.snapshot(s).timer?.IN||sim.snapshot(s).lastTrip)s.checks.add('timer');if(pilot&&l===5)render(l);else ui.render(s)},
@@ -118,8 +135,19 @@
    }
   });
   reset(5,'feedback');ui.showLevel(5);pilot.showPlant();
+  nav=routes.mount(navState());
  }
- else{for(const l of levels)reset(l,Miki.Learning.faults(l)[0]);ui.showLevel(activeLevel);save()}
+ else{
+  const requested=journey.access(entry.level);
+  if(requested.unlocked)activeLevel=entry.level;
+  for(const l of levels)reset(l,l===5&&activeLevel===5?routes.sortingCases[entry.caseNumber-1]:Miki.Learning.faults(l)[0]);
+  ui.showLevel(activeLevel);
+  if(!requested.unlocked)ui.accessMessage(requested.reason);
+  nav=routes.mount({...navState(),onLevel:openLevel,onMode:changeMode,onCase:openSortingCase});
+  if(journey.mode==='career')save();else refreshProgress();
+  if(!requested.unlocked)syncURL();
+  if(entry.history)$('archiveOpen').click();
+ }
  let lastTick=performance.now();setInterval(()=>{const now=performance.now(),dt=Math.min(.3,(now-lastTick)/1000);lastTick=now;if(pilot?.suspended())return;for(const l of [3,4,5]){const s=states[l],v=sim.snapshot(s);if(l>=4?v.ticking:['approach','transfer'].includes(v.sequence)){sim.action(s,'tick',dt);render(l)}}},200);
  document.addEventListener('visibilitychange',()=>{lastTick=performance.now()});
  document.getElementById('installationDialog')?.addEventListener('close',()=>{lastTick=performance.now()});

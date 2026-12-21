@@ -97,8 +97,7 @@ const pilot=`
     <button type="button" id="pilotPneumatic" class="btn" hidden>Localizar en esquema neumático</button>
   </div>
 </section>`;
-let html=original.replace(/<title>[^<]+<\/title>/,'<title>MIKI Industrial Lab · v0.7.0 — Fase 2B</title>')
-  .replace('Versión 0.6.0 · Progreso local','v0.7.0 — Fase 2B · Piloto local · Progreso local')
+let html=original.replace(/<title>[^<]+<\/title>/,'<title>MIKI Industrial Lab · v0.8.0 · Desarrollo</title>')
   .replace('</head>','<link rel="stylesheet" href="css/factory.css"><link rel="stylesheet" href="css/pilot.css"><link rel="stylesheet" href="css/installation.css"></head>')
   .replace(/<body[^>]*>/,m=>m.replace('>',' data-pilot>')+pilot)
   .replace('<script src="js/app.js"></script>',`

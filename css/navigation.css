@@ -1,0 +1,25 @@
+/* Navegación compartida. No interviene en las vistas de diagnóstico. */
+.lab-navigation{background:#edf3f7;border-bottom:1px solid #cbd9e3;padding:10px clamp(10px,2vw,24px);color:#25465e;font:600 13px/1.35 'Segoe UI',system-ui,sans-serif}
+.lab-nav-main,.lab-nav-levels,.lab-nav-modes,.lab-nav-cases{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.lab-nav-levels{flex:1}
+.lab-navigation a{display:inline-flex;align-items:center;min-height:36px;padding:7px 10px;border:1px solid #b9cddd;border-radius:6px;background:#fff;color:#25465e;text-decoration:none;white-space:normal}
+.lab-navigation a:hover{background:#deebf3;border-color:#7899ae}
+.lab-navigation a:focus-visible{outline:3px solid #c99a3f;outline-offset:2px}
+.lab-navigation a[aria-current=page]{background:#123149;color:#fff;border-color:#123149}
+.lab-navigation a.lab-locked:not([aria-current=page]){color:#526a7c;background:#e6edf2}
+.lab-nav-home{font-weight:750}
+.lab-nav-modes{padding-left:6px;border-left:1px solid #c2d1db}
+.lab-nav-cases{margin-top:7px}
+.lab-nav-cases[hidden]{display:none}
+.lab-nav-cases strong{margin-right:5px}
+.lab-nav-ready .courseNav .levelNav,.lab-nav-ready .learningModeButtons,.lab-nav-ready .pilot-modes,.lab-nav-ready .pilot-header>a[href="index.html"]{display:none}
+.lab-nav-ready .courseNav{margin-top:8px}
+.lab-nav-ready .courseNav .courseProgress{margin-left:0}
+.lab-nav-ready .courseNav .learningNext{display:none}
+@media(max-width:760px){
+  .lab-navigation{padding:8px 10px}
+  .lab-nav-levels{order:3;flex:0 0 100%}
+  .lab-nav-modes{margin-left:auto;border:0;padding:0}
+  .lab-nav-history{order:2}
+  .lab-navigation a{min-height:40px;font-size:12px;padding:6px 9px}
+}
