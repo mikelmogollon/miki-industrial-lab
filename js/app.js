@@ -126,6 +126,7 @@
   activeLevel=5;
   pilot.mount({
    access:pilotAccess,
+   status:()=>({xp:Miki.Progression.career(progress).total,...journey.progress(5)}),
    observe:()=>action(5,'inspect'),
    recordPressure:()=>{
     const s=states[5],v=sim.snapshot(s);

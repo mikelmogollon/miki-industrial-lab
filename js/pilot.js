@@ -10,7 +10,7 @@ Miki.Pilot = (() => {
   };
   const Education=Miki.PilotEducation;
   let explorer, selected, snapshot, currentCase, root, plant, tools, tabs;
-  let toolRail, inspector, brief, meter, workflow, pressure, plc;
+  let toolRail, inspector, brief, meter, workflow, pressure, plc, layout, readStatus;
   const write=(node,value)=>{if(node.textContent!==value)node.textContent=value;};
 
   function signals(id, v) {
@@ -20,13 +20,14 @@ Miki.Pilot = (() => {
 
   const mode=Miki.PilotEvidence.mode(new URLSearchParams(location.search).get('modo'));
   const Guide=Miki.PilotGuide;
-  function mount({access,observe,recordPressure}) {
+  function mount({access,observe,recordPressure,status}) {
     buildModeLabel();
+    readStatus=status;
     Miki.InstallationUI.mount();
     if(!access.unlocked){byId('installationHeaderActions').append(byId('installationActions'));showLocked(access.reason);return false}
     Guide.mount({
       career:mode==='career', observe,
-      open:name=>Miki.UI.tab(5,name), start:()=>byId('sortingStartBtn').click(),
+      open:name=>{Miki.UI.tab(5,name);layout?.revealTools()}, start:()=>byId('sortingStartBtn').click(),
       report:()=>byId('resultDialog').showModal()
     });
     root=byId('level5Content');
@@ -37,12 +38,12 @@ Miki.Pilot = (() => {
     const diagnostic=tools.closest('.card');
     const controls=byId('sortingStartBtn').parentElement;
     byId('pilotControls').append(controls);
-    const secondary=document.createElement('details');
-    secondary.className='pilot-secondary';
-    secondary.innerHTML='<summary>Preparar caja y rearme</summary><div></div>';
-    secondary.lastElementChild.append(byId('sortingRearmBtn'),byId('sortingBoxType'),byId('sortingLoadBtn'));
-    controls.append(secondary);
-    for(const [id,label] of [['sortingScheme','Eléctrico'],['sortingPneumatic','Neumático'],['sortingGrafcet','Secuencia / GRAFCET']]){
+    byId('sortingStopBtn').after(byId('sortingRearmBtn'));
+    byId('pilotControls').append(byId('installationActions'));
+    byId('openNormalDirect').textContent='Ciclo normal';
+    byId('sortingLoadBtn').textContent='Preparar caja';
+    for(const [id,label] of [['sortingScheme','Eléctrico'],['sortingPneumatic','Neumático'],['sortingGrafcet','GRAFCET'],['sortingHistory','Registro']]){
+      if(!tabs.querySelector('[data-sorting-tab="'+id+'"]'))continue;
       tabs.querySelector('[data-sorting-tab="'+id+'"]').textContent=label;
     }
     tabs.setAttribute('aria-label','Herramientas de clasificación');
@@ -50,10 +51,14 @@ Miki.Pilot = (() => {
     root.prepend(byId('pilotNavigation'), plant);
     byId('pilotTabRail').append(tabs);
     tabs.before(byId('pilotPlantButton'));
+    byId('pilotPlantButton').textContent='Ver planta';
+    byId('pilotPlantButton').removeAttribute('aria-pressed');
     originalPlant.hidden=true;
     root.querySelector('aside.stack').hidden=true;
     diagnostic.querySelector('.cardhead').hidden=true;
     diagnostic.querySelector('.caseGuide').hidden=true;
+    const oldPhases=diagnostic.querySelector('.incident-phases');
+    if(oldPhases)oldPhases.hidden=true;
     const mini=tools.querySelector('.desk-mini');
     if(mini)mini.hidden=true;
     toolRail=tools.querySelector('.desk-tools');
@@ -61,8 +66,18 @@ Miki.Pilot = (() => {
     workflow=byId('workflow5');
     inspector=plant.querySelector('.inspector');
     brief=byId('pilotBrief');
-    inspector.prepend(brief);
-    narrowInstallation.addEventListener('change',()=>positionInstallation(!plant.hidden));
+    // Diagnosis is now reached via the bottom workflow, not a second toolbar tab.
+    const diagnoseTab=tabs.querySelector('[data-sorting-tab="sortingDiagnose"]');
+    diagnoseTab.remove();
+    byId('sortingDiagnose').setAttribute('aria-labelledby','pilotPhaseDiagnose');
+    layout=Miki.WorkspaceLayout.mount({root,navigation:byId('pilotNavigation'),plant,
+      rail:byId('pilotTabRail'),diagnostic,brief,inspector,
+      progress:brief.querySelector('.pilot-progress'),onPhase:openPhase});
+    layout.phaseButtons[1].id='pilotPhaseDiagnose';
+    byId('pilotProcedure').hidden=true;
+    brief.prepend(byId('pilotBriefTitle'));
+    brief.querySelector('.pilot-symptom').after(brief.querySelector('details'));
+    brief.querySelector(':scope > details').after(byId('installationStart'));
     pressure=byId('sortingPneumatic').querySelector('.sorting-gauge');
     pressure.id='pilotPressureDetails';
     const pressureTitle=document.createElement('h3');
@@ -95,7 +110,7 @@ Miki.Pilot = (() => {
     byId('sortingPlc').querySelector('h3').after(linked);
     Miki.InstallationUI.mountCircuits();
     const links=byId('pilotRelations');
-    byId('pilotPlantButton').onclick=showPlant;
+    byId('pilotPlantButton').onclick=()=>showPlant(true);
     byId('pilotProcedure').onclick=()=>Miki.UI.tab(5,'sortingDiagnose');
     byId('pilotReport').onclick=()=>byId('resultDialog').showModal();
     byId('pilotJumpGuide').onclick=()=>{
@@ -107,25 +122,28 @@ Miki.Pilot = (() => {
     byId('pilotReset').onclick=()=>byId('sortingResetBtn').click();
     byId('pilotSequence').onclick=()=>{
       Miki.UI.tab(5,'sortingGrafcet');
+      layout.revealTools();
       const item=byId('sortingGrafcet').querySelector('[data-grafcet-id="'+Education.sequence[selected]+'"]');
       item?.dispatchEvent(new MouseEvent('click',{bubbles:true}));
       item?.focus({preventScroll:true});
       item?.scrollIntoView({block:'nearest',inline:'nearest'});
     };
-    byId('pilotPLC').onclick=()=>Miki.UI.tab(5,'sortingPlc');
+    byId('pilotPLC').onclick=()=>{Miki.UI.tab(5,'sortingPlc');layout.revealTools()};
     byId('pilotElectrical').onclick=()=>{
       Miki.UI.tab(5,'sortingScheme');
+      layout.revealTools();
       requestAnimationFrame(()=>Miki.DiagnosticDesk.locate(5,electrical[selected],{persistent:true}));
     };
     byId('pilotPneumatic').onclick=()=>{
       Miki.UI.tab(5,'sortingPneumatic');
+      layout.revealTools();
       const pane=byId('sortingPneumatic');
       const symbol=[...pane.querySelectorAll('[data-component]')].find(el=>el.dataset.component===selected);
       symbol?.scrollIntoView({block:'nearest',inline:'nearest'});
     };
     explorer=Miki.FactoryExplorer.mount({
       exercise:true,
-      onSelect:id=>Miki.SortingUI.relate(root,id)
+      onSelect:id=>{Miki.SortingUI.relate(root,id);layout.revealComponent(true)}
     });
     byId('componentState').after(links);
     return true;
@@ -133,7 +151,7 @@ Miki.Pilot = (() => {
 
   function buildModeLabel() {
     const isCareer=mode==='career';
-    document.querySelector('.pilot-header p').textContent='Nivel 5 · '+(isCareer?'Carrera profesional · Autónomo':'Práctica libre');
+    document.querySelector('.pilot-header p').textContent='MIKI INDUSTRIAL LAB · NIVEL 05 · '+(isCareer?'Carrera profesional · Autónomo':'Práctica libre');
     byId(isCareer?'pilotCareerLink':'pilotPracticeLink').setAttribute('aria-current','page');
   }
 
@@ -152,8 +170,7 @@ Miki.Pilot = (() => {
     const feedback=byId('learningFeedback');
     const instrument=name==='sortingScheme'?byId('sortingMeasureBtn'):
       name==='sortingPneumatic'?byId('learningPressure'):null;
-    if(name==='sortingDiagnose')byId('sortingDiagnose').querySelector('.diagnoses').before(requirements);
-    else home.querySelector('#learningHow').after(requirements);
+    home.querySelector('#learningHow').after(requirements);
     if(instrument)instrument.after(feedback);
     else home.querySelector('#learningHints').before(feedback);
     Guide.display(name);
@@ -163,6 +180,7 @@ Miki.Pilot = (() => {
     selected=id;
     Miki.InstallationUI.select(id);
     explorer?.select(id,false);
+    layout?.revealComponent();
     byId('pilotElectrical').hidden=!electrical[id];
     byId('pilotPneumatic').hidden=!pneumatic.has(id);
     byId('pilotPLC').hidden=!signalKeys[id];
@@ -179,55 +197,46 @@ Miki.Pilot = (() => {
     if(plc)Education.update(plc,v,signalKeys[selected]||[]);
   }
 
-  const narrowInstallation=matchMedia('(max-width:760px)');
-  function positionInstallation(inPlant){
-    const start=byId('installationStart'), actions=byId('installationActions');
-    if(inPlant){
-      if(narrowInstallation.matches)plant.prepend(start);
-      else brief.prepend(start);
-      start.append(actions);
-      start.hidden=false;
-    }else{
-      byId('installationHeaderActions').append(actions);
-      start.hidden=true;
-    }
-  }
-  function showPlant() {
-    positionInstallation(true);
-    inspector.prepend(brief);
-    brief.querySelector('#pilotProcedure').hidden=false;
+  function showPlant(focus=false) {
     plant.hidden=false;
-    tools.hidden=true;
-    byId('pilotPlantButton').setAttribute('aria-pressed','true');
-    placeLearning('plant');
+    tools.hidden=false;
+    if(focus){layout.revealPlant();placeLearning('plant')}
     updatePhase();
-    for(const tab of tabs.children){
-      tab.setAttribute('aria-selected','false');
-      tab.tabIndex=0;
-    }
   }
 
   function showTool(name) {
-    positionInstallation(false);
-    plant.hidden=true;
+    plant.hidden=false;
     tools.hidden=false;
-    byId('pilotPlantButton').setAttribute('aria-pressed','false');
     root.dataset.tool=name;
     const electric=name==='sortingScheme', air=name==='sortingPneumatic';
     meter.hidden=!electric;
     workflow.hidden=!(electric||name==='sortingDiagnose');
     byId('pilotPressurePanel').hidden=!air;
-    toolRail.append(brief);
-    brief.querySelector('#pilotProcedure').hidden=name==='sortingDiagnose';
+    tools.classList.toggle('lab-tool-full',!electric&&!air&&name!=='sortingDiagnose');
+    if(name==='sortingDiagnose')tabs.firstElementChild.tabIndex=0;
     toolRail.scrollTop=0;
     placeLearning(name);
     updatePhase();
   }
 
+  function openPhase(index) {
+    if(index===0){
+      if(root.dataset.tool==='sortingDiagnose')Miki.UI.tab(5,'sortingScheme');
+      showPlant(true);
+    }else if(index===3&&currentCase?.done){
+      byId('resultDialog').showModal();
+    }else{
+      // These are navigation shortcuts, not permission to repair or complete a case.
+      Miki.UI.tab(5,'sortingDiagnose');
+      layout.revealTools();
+      if(index>1&&currentCase?.diagnosed)workflow.scrollIntoView({block:'nearest'});
+    }
+  }
+
   function updatePhase() {
     if(!currentCase)return;
     let phase='Investigar';
-    if(plant.hidden && root.dataset.tool==='sortingDiagnose')phase='Diagnosticar';
+    if(root.dataset.tool==='sortingDiagnose')phase='Diagnosticar';
     if(currentCase.diagnosed)phase='Diagnóstico confirmado';
     if(Miki.SortingIntervention.state(currentCase).entered)phase='Intervenir';
     if(currentCase.repaired)phase='Verificar';
@@ -235,10 +244,13 @@ Miki.Pilot = (() => {
     write(byId('pilotPhase'),phase);
     const index=['Investigar','Diagnosticar','Intervenir','Verificar'].indexOf(phase);
     const active=index===-1?(currentCase.done?3:1):index;
-    brief.querySelectorAll('.pilot-progress > ol li').forEach((item,n)=>{
+    [...layout.phases.children].forEach((item,n)=>{
       item.classList.toggle('is-done',currentCase.done||n<active);
       if(n===active&&!currentCase.done)item.setAttribute('aria-current','step');
       else item.removeAttribute('aria-current');
+      const button=layout.phaseButtons[n];
+      button.disabled=(n===2&&!currentCase.diagnosed)||(n===3&&!currentCase.repaired&&!currentCase.done);
+      button.title=button.disabled?(n===2?'Primero confirma el diagnóstico':'Primero completa la intervención'):'';
     });
     const step=Miki.SortingIntervention.next(currentCase);
     write(byId('pilotNext'),currentCase.done?'Clasificación verificada. El informe está disponible.':step.text);
@@ -248,6 +260,11 @@ Miki.Pilot = (() => {
     snapshot=v;
     explorer.render(v);
     currentCase=state;
+    if(readStatus){
+      const {xp,done,total}=readStatus();
+      const label=byId('pilotModeProgress');label.hidden=false;
+      write(label,mode==='career'?`${xp} XP · ${done}/${total} casos`:`${done}/${total} practicados · sin XP`);
+    }
     Guide.render(state,v);
     const audit=Miki.SortingIntervention.state(state).audit;
     const actions=byId('pilotActions');

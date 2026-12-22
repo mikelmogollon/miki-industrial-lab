@@ -1,0 +1,107 @@
+/* Common station layout. Loaded only by the N5 pilot until approved. */
+[data-pilot] .wrap {width:calc(100% - 24px);max-width:1840px;margin-inline:auto;padding-bottom:12px}
+[data-pilot] .pilot-header {padding:9px 20px;gap:12px}
+[data-pilot] .pilot-header h1 {font-size:clamp(18px,2vw,25px)}
+[data-pilot] .pilot-header p {font-size:12px;letter-spacing:.03em}
+#pilotModeProgress {font-size:12px;color:#dcebf4;font-weight:650;white-space:nowrap}
+[data-pilot] #installationHeaderActions:empty {display:none}
+[data-pilot] .lab-station-ready {display:block;min-width:0}
+.lab-station {
+  --station-border:#c9d9e3;
+  --station-surface:#fff;
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(270px,29%);
+  grid-template-areas:'controls controls' 'main side' 'workflow workflow';
+  grid-template-rows:auto minmax(0,1fr) auto;
+  gap:10px;
+  min-width:0;
+  color:#203e52;
+  margin-top:8px;
+}
+.lab-station-main {grid-area:main;min-width:0;min-height:0;display:grid;grid-template-rows:minmax(275px,44fr) minmax(290px,56fr);gap:10px}
+.lab-station-side {grid-area:side;display:flex;flex-direction:column;gap:10px;min-width:0;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable;padding-right:2px}
+.lab-station-tools {display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;border:1px solid var(--station-border);border-radius:9px;background:var(--station-surface)}
+.lab-station #pilotNavigation {grid-area:controls;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 10px;background:var(--station-surface);border:1px solid var(--station-border);border-radius:9px}
+.lab-station #pilotControls {display:flex;flex:1;align-items:center;flex-wrap:wrap;gap:8px;min-width:0}
+.lab-station #pilotControls .ctrl {display:flex;align-items:center;flex-wrap:wrap;gap:5px;margin:0}
+.lab-station #pilotControls .btn,.lab-station #pilotControls select {min-height:36px;font-size:12px;padding:6px 9px;margin:0}
+.lab-station #pilotControls #installationActions {border-left:1px solid var(--station-border);padding-left:8px;margin:0;gap:5px}
+.lab-station #pilotAlarm {flex-basis:100%;margin:0}
+.lab-station .pilot-session {gap:5px;margin-left:auto}
+.lab-station .pilot-session .btn {font-size:12px;min-height:36px;padding:6px 9px}
+.lab-station #pilotReset {margin:0}
+.lab-station #pilotPlant {display:block;min-width:0;min-height:0;height:100%;overflow:hidden;background:#e8eff4}
+.lab-station #pilotPlant .factory-main {height:100%;min-height:0;gap:6px;padding:8px}
+.lab-station #pilotPlant .station-nav {flex-wrap:nowrap;overflow-x:auto;flex-shrink:0;gap:5px}
+.lab-station #pilotPlant .station-nav button {min-height:30px;font-size:11px;padding:5px 9px}
+.lab-station #pilotPlant .scene-shell {display:flex;flex:1;flex-direction:column;min-height:0;overflow:hidden}
+.lab-station #pilotPlant .scene-canvas {flex:1;height:auto;min-height:0;max-height:none}
+.lab-station #pilotPlant .process-strip {min-height:0;flex-shrink:0;gap:8px;padding:7px 9px;font-size:11px}
+.lab-station #pilotTabRail {flex:none;min-width:0;margin:0;border:0;border-bottom:1px solid var(--station-border);border-radius:0;padding:5px;gap:5px}
+.lab-station #pilotTabRail .tabs {display:flex;flex-wrap:nowrap;overflow-x:auto;min-width:0;gap:4px}
+.lab-station #pilotTabRail .tabs button,.lab-station #pilotPlantButton {white-space:nowrap;min-height:34px;padding:6px 10px;font-size:12px;flex-shrink:0}
+.lab-station .diagnostic-card {flex:1;min-width:0;min-height:0;overflow:hidden;margin:0;border:0;box-shadow:none;padding:0}
+[data-pilot] .lab-station .bench.diagnostic-desk:not(.expanded) {
+  grid-template-columns:minmax(0,1fr) minmax(210px,32%);
+  height:100%;min-height:0;max-height:none;overflow:hidden;padding:7px;gap:8px;
+}
+[data-pilot] .lab-station .bench.diagnostic-desk.lab-tool-full:not(.expanded) {grid-template-columns:minmax(0,1fr)}
+[data-pilot] .lab-station .lab-tool-full:not(.expanded) .desk-tools {display:none}
+[data-pilot] .lab-station .bench.diagnostic-desk:not(.expanded) .desk-workspace>.tabview.active {height:100%;min-height:0;max-height:none}
+[data-pilot] .lab-station .bench.diagnostic-desk:not(.expanded) .desk-tools {height:100%;overflow:auto}
+[data-pilot] .lab-station .bench.diagnostic-desk:not(.expanded) .desk-mobile-nav {display:none}
+[data-pilot] .lab-station #sortingScheme .benchTools h3 {font-size:14px}
+[data-pilot] .lab-station #sortingScheme .benchTools .btn {font-size:12px;padding:5px 8px;min-height:30px}
+[data-pilot] .lab-station #pilotBrief {padding:14px;background:#fff;border-radius:9px}
+.lab-station #pilotBriefTitle {font-size:19px;color:#14364f;border-bottom:1px solid var(--station-border);padding-bottom:8px;margin-bottom:8px}
+.lab-station .pilot-symptom {background:#fff3e5;border-left:3px solid #bc812c;border-radius:4px;padding:9px 10px!important;color:#68451d!important;font-weight:600}
+.lab-station #installationStart {background:#edf4f8;border-radius:6px;padding:9px;margin:8px 0}
+.lab-station #installationStart h2 {font-size:13px;font-weight:700}
+.lab-station #installationStart p {font-size:12px}
+.lab-station #learningHints {border-color:#9bb4c5;background:#eaf3f8;color:#183f59}
+.lab-station #learningRequirements {margin-block:8px}
+.lab-station-component {border:1px solid var(--station-border);border-radius:9px;background:#fff;min-width:0;flex-shrink:0}
+.lab-station-component>summary {padding:12px;cursor:pointer;font-size:13px;font-weight:700}
+.lab-station-component .inspector {position:static;max-height:none;min-height:0;padding:12px;gap:8px;border:0;box-shadow:none}
+.lab-station-workflow {grid-area:workflow;background:#fff;border:1px solid var(--station-border);border-radius:9px;padding:7px 10px;min-width:0}
+.lab-station-workflow ol {list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.lab-station-workflow li {min-width:0}
+.lab-station-workflow button {display:flex;width:100%;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:6px;border:1px solid #d5e0e7;border-radius:6px;background:#f5f8fa;color:#34546b;font-family:inherit;font-size:13px;line-height:1.2;font-weight:650;cursor:pointer}
+.lab-phase-number {display:grid;place-items:center;min-width:25px;height:25px;border:1px solid #b7cbd8;border-radius:50%;font-size:12px}
+.lab-station-workflow [aria-current=step] button {background:#194e72;color:#fff;border-color:#194e72}
+.lab-station-workflow [aria-current=step] .lab-phase-number {border-color:#c3dfef}
+.lab-station-workflow .is-done button {color:#185740;background:#e9f4ed;border-color:#a9cdb9}
+.lab-station-workflow button:disabled {opacity:.55;cursor:not-allowed}
+.lab-station-workflow button:not(:disabled):hover {outline:2px solid #7db2cf;outline-offset:-2px}
+.lab-station-workflow button:focus-visible {outline:3px solid #bc812c;outline-offset:2px}
+@media(min-width:1050px) {
+  .lab-station {height:max(690px,calc(100dvh - var(--station-top,150px) - 16px))}
+  [data-pilot] .lab-station .bench.diagnostic-desk:not(.expanded) .desk-workspace>.tabview.active:has(.circuit-scroll) {height:100%}
+  .lab-station #pilotPlant .canvas-help {font-size:10px}
+}
+@media(max-width:1049px) {
+  .lab-station {grid-template-columns:minmax(0,1fr);grid-template-areas:'controls' 'plant' 'side' 'tools' 'workflow';grid-template-rows:auto auto auto auto auto}
+  .lab-station-main {display:contents}
+  .lab-station #pilotPlant {grid-area:plant;height:clamp(360px,55dvh,560px)}
+  .lab-station-tools {grid-area:tools}
+  .lab-station-side {overflow:visible;padding:0;scrollbar-gutter:auto}
+  .lab-station-tools {overflow:visible}
+  .lab-station .diagnostic-card {overflow:visible}
+  [data-pilot] #level5Content.lab-station-ready .lab-station .bench.diagnostic-desk:not(.expanded) {height:auto;min-height:0;max-height:none;overflow:visible;grid-template-columns:minmax(0,1fr)}
+  [data-pilot] .lab-station .bench.diagnostic-desk:not(.expanded) .desk-workspace>.tabview.active {height:auto;max-height:none;min-height:0}
+  [data-pilot] #level5Content.lab-station-ready .lab-station .bench.diagnostic-desk:not(.expanded) #sortingScheme.tabview.active {height:clamp(390px,63dvh,600px)}
+  [data-pilot] .lab-station .bench.diagnostic-desk:not(.expanded) .desk-tools {height:auto;overflow:visible}
+  .lab-station-workflow {position:sticky;bottom:0;z-index:9;box-shadow:0 -3px 14px #183b5220}
+  .lab-station #pilotControls #installationActions {border-left:0;padding-left:0}
+}
+@media(max-width:540px) {
+  .lab-station {gap:8px}
+  .lab-station #pilotNavigation {padding:7px}
+  .lab-station #pilotPlant {height:390px}
+  .lab-station #pilotControls .btn,.lab-station #pilotControls select {min-height:42px}
+  .lab-station #pilotTabRail .tabs button,.lab-station #pilotPlantButton {min-height:42px}
+  .lab-station-workflow {padding:5px}
+  .lab-station-workflow ol {gap:3px}
+  .lab-station-workflow button {flex-direction:column;gap:3px;font-size:10px;min-height:48px;padding:5px 2px}
+  .lab-phase-number {height:20px;min-width:20px}
+}

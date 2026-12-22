@@ -11,6 +11,7 @@ const pilot=`
   </div>
   <nav class="pilot-modes" aria-label="Modalidad"><a id="pilotPracticeLink" href="piloto.html">Práctica libre</a><a id="pilotCareerLink" href="piloto.html?modo=carrera">Carrera</a></nav>
   <strong id="pilotPhase" role="status">Investigar</strong>
+  <span id="pilotModeProgress" hidden></span>
   <a href="index.html">Volver a la fábrica</a>
   <div id="installationHeaderActions"></div>
   <details><summary>Ayuda</summary><p>Arranca la estación y contrasta la orden, la presión, el movimiento y las señales. Usa la guía para preparar la intervención y verificar una caja alta nueva.</p></details>
@@ -98,7 +99,7 @@ const pilot=`
   </div>
 </section>`;
 let html=original.replace(/<title>[^<]+<\/title>/,'<title>MIKI Industrial Lab · v0.8.0 · Desarrollo</title>')
-  .replace('</head>','<link rel="stylesheet" href="css/factory.css"><link rel="stylesheet" href="css/pilot.css"><link rel="stylesheet" href="css/installation.css"></head>')
+  .replace('</head>','<link rel="stylesheet" href="css/factory.css"><link rel="stylesheet" href="css/pilot.css"><link rel="stylesheet" href="css/installation.css"><link rel="stylesheet" href="css/workspace-layout.css"></head>')
   .replace(/<body[^>]*>/,m=>m.replace('>',' data-pilot>')+pilot)
   .replace('<script src="js/app.js"></script>',`
 <script src="js/factory-camera.js"></script>
@@ -111,6 +112,7 @@ let html=original.replace(/<title>[^<]+<\/title>/,'<title>MIKI Industrial Lab ·
 <script src="js/pilot-guide.js"></script>
 <script src="js/installation-lesson.js"></script>
 <script src="js/installation-ui.js"></script>
+<script src="js/workspace-layout.js"></script>
 <script src="js/pilot.js"></script>
 <script src="js/app.js"></script>`);
 fs.writeFileSync('piloto.html',html);
