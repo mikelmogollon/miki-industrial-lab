@@ -1,4 +1,4 @@
-# MIKI Industrial Lab v0.8.0 · Puesto piloto (desarrollo)
+# MIKI Industrial Lab v0.8.0 · Puesto piloto — Fase 3 (desarrollo)
 
 Abre **index.html**, o ejecuta `node preview.cjs` y entra en **http://127.0.0.1:4191/**. Desde la barra común puedes acceder directamente a cualquiera de los cinco niveles en Práctica libre, entrar en Carrera o volver a la fábrica.
 
@@ -23,7 +23,18 @@ Las fases inferiores son accesos al procedimiento existente, no acciones que mod
 - `js/app.js`: aporta a la vista un resumen de progreso y XP de solo lectura (no cambia su cálculo).
 - `tests/workspace-layout.test.cjs`: comprueba reubicación, acciones de navegación y alcance limitado al piloto.
 
-Pruebas: `node --test tests/*.test.cjs` (117 pruebas, incluidas 3 nuevas). La revisión visual y las interacciones completas en un navegador real quedan pendientes: el navegador aislado de pruebas no arrancó. Antes de extender esta plantilla, revisar el piloto en una ventana de escritorio, elegir cada herramienta, inspeccionar un componente, abrir la demostración normal y seguir el procedimiento hasta verificar una caja. No fusionar a `main` sin aprobación del diseño.
+### Fase 3: visualización y ergonomía
+
+- Arrastra los tiradores **Ajustar altura de fábrica** y **Ajustar altura de herramientas** (o usa ↑/↓ con el tirador enfocado). Los tamaños se ajustan por separado.
+- En Eléctrico, Neumático, PLC y GRAFCET, usa − / +, **100 %** (ancho disponible) y **Encajar** (vista completa). En los diagramas, activa **Mover** para arrastrar; desactívalo para seleccionar componentes y bornes normalmente.
+- **Ampliar fábrica** y **Ampliar vista** usan toda el área del navegador, con controles originales, instrumentos y fases de trabajo. **Volver al puesto** o Esc regresan sin reiniciar la incidencia. La incidencia se puede mostrar u ocultar en la vista ampliada.
+- Los estados técnicos se presentan mediante color y texto. Datos y explicaciones secundarias se despliegan cuando se necesitan.
+
+La fase 3 añade `css/workspace-views.css` y `js/workspace-views.js`; la plantilla se conecta desde `workspace-layout.js` y `pilot.js`. No se cambia `app.js`, la lógica de simulación, la evaluación ni el almacenamiento.
+
+Pruebas: **121/121** (`node --test tests/*.test.cjs`). Validación real en navegador a 1366×768, 1440×900, 1920×1080 y 390×844; el caso 3 se completó de principio a fin en Práctica libre sin XP. [Informe de la fase 3 con capturas y límites](docs/informe-fase3.md) · [Pruebas de la fase 3](docs/pruebas-fase3.tap).
+
+El alcance sigue limitado al piloto N5, caso 3. No fusionar a `main` ni trasladar la plantilla hasta que se apruebe el diseño.
 
 ### Navegación y generación
 

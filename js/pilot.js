@@ -10,7 +10,7 @@ Miki.Pilot = (() => {
   };
   const Education=Miki.PilotEducation;
   let explorer, selected, snapshot, currentCase, root, plant, tools, tabs;
-  let toolRail, inspector, brief, meter, workflow, pressure, plc, layout, readStatus;
+  let toolRail, inspector, brief, meter, workflow, pressure, plc, layout, views, readStatus;
   const write=(node,value)=>{if(node.textContent!==value)node.textContent=value;};
 
   function signals(id, v) {
@@ -78,6 +78,12 @@ Miki.Pilot = (() => {
     brief.prepend(byId('pilotBriefTitle'));
     brief.querySelector('.pilot-symptom').after(brief.querySelector('details'));
     brief.querySelector(':scope > details').after(byId('installationStart'));
+    // Keep contextual explanations accessible without competing with live evidence.
+    const intro=byId('installationStart');
+    const introDetails=document.createElement('details');introDetails.className='lab-installation-details';
+    const introSummary=document.createElement('summary');introSummary.textContent=byId('installationStartTitle').textContent;
+    intro.before(introDetails);introDetails.append(introSummary,intro);
+    byId('installationStartTitle').hidden=true;
     pressure=byId('sortingPneumatic').querySelector('.sorting-gauge');
     pressure.id='pilotPressureDetails';
     const pressureTitle=document.createElement('h3');
@@ -146,6 +152,8 @@ Miki.Pilot = (() => {
       onSelect:id=>{Miki.SortingUI.relate(root,id);layout.revealComponent(true)}
     });
     byId('componentState').after(links);
+    views=Miki.WorkspaceViews.mount(layout);
+    layout.connectViews(views);
     return true;
   }
 
@@ -216,6 +224,7 @@ Miki.Pilot = (() => {
     if(name==='sortingDiagnose')tabs.firstElementChild.tabIndex=0;
     toolRail.scrollTop=0;
     placeLearning(name);
+    views?.setTool(name);
     updatePhase();
   }
 
@@ -259,6 +268,7 @@ Miki.Pilot = (() => {
   function render(state,v) {
     snapshot=v;
     explorer.render(v);
+    views?.setState(v);
     currentCase=state;
     if(readStatus){
       const {xp,done,total}=readStatus();

@@ -1,0 +1,186 @@
+/* Phase 3: view ergonomics and semantic colours, scoped to the pilot station. */
+.lab-station.lab-views-ready {
+  --lab-blue:#194e72;--lab-blue-dark:#123149;--lab-green:#17683f;--lab-red:#9b3030;
+  --lab-amber:#85570d;--lab-muted:#587083;--lab-line:#cfdee7;
+  --lab-plant-height:clamp(285px,35dvh,410px);
+  --lab-tools-height:clamp(520px,62dvh,790px);
+  --lab-controls-height:60px;
+  height:auto;grid-template-rows:auto auto auto;gap:8px;color:#213e52;
+}
+.lab-views-ready .lab-station-main {
+  grid-template-rows:var(--lab-plant-height) 26px var(--lab-tools-height) 26px;
+  gap:4px;align-content:start;
+}
+.lab-views-ready .lab-station-main>#pilotPlant {height:var(--lab-plant-height)}
+.lab-views-ready .lab-station-main>.lab-station-tools {height:var(--lab-tools-height)}
+.lab-views-ready .lab-station-side {min-height:0;scrollbar-width:thin}
+.lab-views-ready>.lab-station-side {position:sticky;top:calc(var(--lab-controls-height) + 10px);align-self:start;max-height:calc(100dvh - var(--lab-controls-height) - 74px);overflow:auto}
+.lab-views-ready>#pilotNavigation {position:sticky;top:0;z-index:10;box-shadow:0 2px 6px #173a4d10}
+.lab-views-ready>.lab-station-workflow {position:sticky;bottom:0;z-index:9;box-shadow:0 -3px 12px #183d5312}
+.lab-views-ready #pilotNavigation {border-color:var(--lab-line)}
+.lab-views-ready #pilotControls .btn {font-weight:650;border-radius:6px;min-height:38px}
+.lab-views-ready #sortingStartBtn {background:var(--lab-green);color:#fff;border-color:var(--lab-green)}
+.lab-views-ready #sortingStopBtn {color:var(--lab-red);background:#fff2f1;border-color:#d6a5a1}
+.lab-views-ready #sortingRearmBtn {color:var(--lab-amber);background:#fff6e6;border-color:#ddbd87}
+.lab-views-ready #pilotControls select {border-color:var(--lab-line);background:#fff;color:#25465c}
+.lab-views-ready #openNormalDirect,.lab-views-ready #openInstallation {background:#f1f6fa;color:#194e72;border-color:#bdd0dd}
+.lab-views-ready #pilotAlarm:not(:empty) {font-size:14px;font-weight:650;color:#802727;background:#fff0ee;border-left:4px solid var(--lab-red);padding:10px 12px}
+.lab-views-ready #pilotAlarm:not(:empty)::before {content:'⚠ Alarma · ';font-weight:750}
+.lab-views-ready #pilotPlant {border-color:#b9cddc;box-shadow:0 2px 5px #183e5210}
+.lab-plant-heading {display:flex;align-items:center;gap:8px;flex-shrink:0;min-width:0;padding:2px 3px}
+.lab-plant-heading h2 {font-size:16px;line-height:1.2;color:var(--lab-blue-dark);margin:0;white-space:nowrap}
+.lab-machine-state {display:inline-flex;align-items:center;gap:5px;margin-left:auto;padding:5px 8px;border-radius:20px;font-size:11px;font-weight:700;color:#4f6473;background:#e4ebf0;border:1px solid #c5d2db}
+.lab-machine-state::before {content:'';width:8px;height:8px;border-radius:50%;background:#738798;flex-shrink:0}
+.lab-machine-state[data-state=running] {background:#e5f4eb;color:#17683f;border-color:#afd4bf}
+.lab-machine-state[data-state=running]::before {background:#1b8c5a}
+.lab-machine-state[data-state=alarm] {background:#fde9e8;color:#8f2929;border-color:#dda8a4}
+.lab-machine-state[data-state=alarm]::before {background:#b73535}
+.lab-views-ready #pilotPlant .scene-shell {background:#eaf1f5;border-color:#adbfcb}
+.lab-views-ready #pilotPlant .process-strip {gap:8px;color:#456174;min-height:36px;font-weight:600}
+.lab-views-ready #pilotPlant .process-strip.has-alarm {background:#fff0ee;color:#8f2929;border-color:#dca7a3}
+.lab-views-ready #pilotPlant .process-strip .live-value.is-on {color:#17683f}
+.lab-views-ready #pilotPlant .stage-token {background:#194e72;color:white}
+.lab-views-ready .lab-station-tools {border-color:#b9cddc;box-shadow:0 2px 5px #183e5210}
+.lab-views-ready #pilotTabRail {background:#edf3f7;padding:6px;flex-direction:row;align-items:center;min-height:44px}
+.lab-views-ready #pilotTabRail button[aria-selected=true] {background:var(--lab-blue);color:white;border-color:var(--lab-blue);font-weight:750}
+.lab-views-ready #pilotTabRail button[aria-selected=false] {color:#37566b;background:#f8fbfd;border-color:transparent}
+.lab-views-ready #pilotTabRail button[aria-selected=false]:hover {background:#dce9f1}
+.lab-tool-toolbar {display:flex;gap:8px;flex-wrap:wrap;align-items:center;background:#fff;border-bottom:1px solid var(--lab-line);padding:6px 9px;min-height:44px;flex-shrink:0}
+.lab-tool-name {color:var(--lab-blue-dark);font-size:15px;margin-right:auto;white-space:nowrap}
+.lab-zoom-controls {display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.lab-view-btn {font-family:inherit;font-weight:650;font-size:12px;line-height:1.2;white-space:nowrap;cursor:pointer;border:1px solid #b9cddc;border-radius:6px;color:#254a63;background:#f7fafc;min-height:32px;padding:6px 9px}
+.lab-view-btn:hover:not(:disabled) {background:#e6eff5;border-color:#7f9fb4}
+.lab-view-btn:focus-visible,.lab-panel-resizer:focus-visible {outline:3px solid #bd8a38;outline-offset:2px}
+.lab-view-btn[aria-pressed=true] {background:#dcebf5;color:#164264;border-color:#719cb6;box-shadow:inset 0 0 0 1px #719cb6}
+.lab-view-btn:disabled {opacity:.55;cursor:not-allowed}
+.lab-zoom-value {font-size:12px;text-align:center;min-width:45px;color:#34546a;font-variant-numeric:tabular-nums;font-weight:650}
+.lab-zoom-controls>button:first-child,.lab-zoom-controls>button:nth-child(3) {font-size:17px;font-weight:600;width:32px;padding:4px}
+.lab-plant-heading .lab-view-btn,.lab-tool-toolbar>.lab-view-btn {color:white;background:#194e72;border-color:#194e72}
+.lab-plant-heading .lab-view-btn:hover,.lab-tool-toolbar>.lab-view-btn:hover {background:#123d5c}
+.lab-panel-resizer {display:flex;justify-content:center;align-items:center;gap:8px;cursor:ns-resize;touch-action:none;user-select:none;min-height:26px;color:#5a7283;font-size:11px;border:1px solid transparent;border-radius:5px;flex-shrink:0}
+.lab-panel-resizer:hover,.lab-panel-resizer.is-dragging,.lab-panel-resizer:focus-visible {background:#e1edf4;border-color:#9eb9ca;color:#194e72}
+.lab-grip {font-size:12px;letter-spacing:-.08em;color:#7895a9;line-height:1}
+.lab-views-ready .lab-station-tools .diagnostic-card {flex:1;min-height:0;overflow:hidden}
+[data-pilot] #level5Content.lab-station-ready .lab-views-ready .bench.diagnostic-desk {height:100%;min-height:0;max-height:none;overflow:hidden;padding:7px;gap:10px;grid-template-columns:minmax(0,1fr) minmax(210px,29%)}
+[data-pilot] #level5Content.lab-station-ready .lab-views-ready .bench.lab-tool-full {grid-template-columns:minmax(0,1fr)}
+[data-pilot] #level5Content.lab-station-ready .lab-views-ready .desk-workspace {height:100%;min-height:0;overflow:hidden}
+[data-pilot] #level5Content.lab-station-ready .lab-views-ready .desk-workspace>.tabview.active {height:100%;min-height:0;max-height:none;overflow:auto;scrollbar-gutter:stable}
+[data-pilot] #level5Content.lab-station-ready .lab-views-ready #sortingScheme.tabview.active {height:100%;min-height:0;overflow:hidden;gap:6px}
+[data-pilot] .lab-views-ready #sortingScheme .benchTools {display:none}
+.lab-scheme-controls {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:5px 8px;align-items:start;flex-shrink:0;max-height:42%;overflow:auto;scrollbar-width:thin}
+.lab-scheme-controls .installation-how,.lab-scheme-controls .schematic-relations {margin:0!important;min-width:0}
+.lab-scheme-controls .installation-how {font-size:12px}
+.lab-scheme-controls .schematic-relations {display:block}
+.lab-scheme-controls .desk-zones {justify-content:flex-end}
+[data-pilot] .lab-views-ready .lab-scheme-controls .probeToggle {display:flex;flex-wrap:wrap}
+[data-pilot] .lab-views-ready .lab-scheme-controls .probeToggle button {flex:1;white-space:nowrap}
+[data-pilot] .lab-views-ready #sortingScheme .circuit-scroll {min-height:140px;border:1px solid #cbd9e3;border-radius:6px;background:#fff}
+[data-pilot] .lab-views-ready .desk-zones {gap:4px}
+[data-pilot] .lab-views-ready .desk-zones .btn,[data-pilot] .lab-views-ready .probeToggle .btn {min-height:30px;font-size:12px;padding:5px 8px}
+[data-pilot] .lab-views-ready .schematic-relations {flex-shrink:0;font-size:12px;margin:0;padding:5px}
+[data-pilot] .lab-views-ready .desk-tools {background:#f4f8fa;border:1px solid #d5e0e7;border-radius:6px;padding:7px;overflow:auto;height:100%;scrollbar-width:thin}
+[data-pilot] .lab-views-ready .desk-tools>.tabview {background:#fff}
+[data-pilot] .lab-views-ready #sortingPneumatic.tabview.active {display:flex;flex-direction:column;gap:7px}
+[data-pilot] .lab-views-ready #sortingPneumatic.tabview.active>p {font-size:12px;line-height:1.35;margin:0;color:#587083}
+[data-pilot] .lab-views-ready #sortingPneumatic .pneumatic-scroll {flex:1;min-height:260px;max-height:none;overflow:auto;border:1px solid #cbd9e3;border-radius:6px;background:#fff}
+[data-pilot] .lab-views-ready .grafcet-drawing {height:max(300px,calc(var(--lab-tools-height) - 240px));max-height:none;overflow:auto;border:1px solid #cbd9e3;border-radius:6px;background:#fff}
+[data-pilot] .lab-views-ready .grafcet-layout {grid-template-columns:minmax(0,1fr) minmax(180px,23%);gap:8px}
+[data-pilot] .lab-views-ready .grafcet-heading p,[data-pilot] .lab-views-ready .grafcet-simulation-note {font-size:12px;color:#587083}
+[data-pilot] .lab-views-ready .grafcet-live {position:static}
+[data-pilot] .lab-views-ready .grafcet-heading {margin-bottom:6px}
+[data-pilot] .lab-views-ready .lab-zoom-viewport {overflow:auto;overscroll-behavior:contain;scrollbar-width:auto;scrollbar-gutter:stable}
+[data-pilot] .lab-views-ready .lab-zoom-target:is(svg) {display:block;min-width:0!important;max-width:none!important;height:auto!important;margin:0 auto}
+.lab-zoom-content {min-width:0;max-width:none;transform-origin:top left;margin-inline:auto}
+.lab-pan {cursor:grab;touch-action:none!important;user-select:none}
+.lab-pan * {cursor:grab!important}
+.lab-pan.is-dragging,.lab-pan.is-dragging * {cursor:grabbing!important}
+[data-pilot] .lab-views-ready .pilot-signal[data-on="1"]>b {background:#e2f2e8;border-color:#a6cdb6;color:#14633b;font-weight:750}
+[data-pilot] .lab-views-ready .pilot-signal[data-on="0"]>b {background:#e8eef2;border-color:#c5d1d9;color:#526c7e}
+[data-pilot] .lab-views-ready #pilotBrief {padding:13px;border-color:#bfcfdc}
+.lab-views-ready #pilotBriefTitle {font-size:17px;border:none;padding:0;margin:0 0 10px;color:#14364f}
+.lab-views-ready .pilot-symptom {background:#fff4e3;color:#704b1c!important;font-size:14px!important;padding:10px 11px!important;border-left-color:#c78d36}
+.lab-views-ready #pilotBrief details {margin:7px 0;border:1px solid #d8e3ea;border-radius:6px;padding:7px 9px;color:#516c7e;background:#f9fbfc}
+.lab-views-ready #pilotBrief details>summary {cursor:pointer;font-size:12px;font-weight:650}
+.lab-views-ready #pilotBrief #installationStart {background:transparent;padding:4px 0;margin:0}
+.lab-views-ready #pilotLearning h3 {font-size:15px;color:#173b55}
+.lab-views-ready #learningObjective {font-weight:650;color:#244a63;font-size:13px!important}
+.lab-views-ready #installationRecommendation,.lab-views-ready #pilotLatest {color:#60798b;font-size:12px!important}
+.lab-views-ready #learningRequirements {border-inline-start-color:#bd8a38;background:#fff7e9;color:#694b1f}
+.lab-views-ready #learningHints {background:#edf4f8;color:#174e73;border-color:#9db7c8}
+.lab-views-ready #pilotEvidence {font-weight:650;color:#264e68}
+.lab-views-ready #pilotNext {color:#5b7080;font-weight:600}
+.lab-views-ready .lab-station-workflow [aria-current=step] button {background:var(--lab-blue);color:#fff}
+.lab-views-ready .lab-station-workflow .is-done button {color:#17683f;background:#e7f3eb;border-color:#b2d1bd}
+/* Expanded view: native dialog covers the browser viewport, using the same DOM. */
+.lab-focus-open {overflow:hidden}
+.lab-focus-dialog {border:1px solid #aebfcb;border-radius:10px;background:#eaf0f4;color:#213e52;padding:8px;max-width:none;max-height:none;width:calc(100vw - 20px);height:calc(100dvh - 20px);box-sizing:border-box;overflow:clip}
+.lab-focus-dialog:not([open]) {display:none}
+.lab-focus-dialog[open] {display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;gap:7px}
+.lab-focus-dialog::backdrop {background:#0e2234b0}
+.lab-focus-header {display:flex;align-items:center;gap:8px;padding:7px 10px;background:#123149;border-radius:6px;color:#fff}
+.lab-focus-header h2 {margin:0 auto 0 0;font-size:17px;line-height:1.2;color:#fff}
+.lab-focus-header .lab-view-btn {background:#204b68;border-color:#769ab3;color:#fff}
+.lab-focus-header .lab-view-btn:hover:not(:disabled) {background:#315c7a;color:#fff;border-color:#9bbbd0}
+.lab-focus-header .lab-return {background:#fff;color:#123149;border-color:#fff}
+.lab-focus-header .lab-return:hover:not(:disabled) {background:#e5eff5;color:#123149;border-color:#fff}
+.lab-focus-controls,.lab-focus-footer,.lab-focus-content,.lab-focus-side {min-width:0;min-height:0}
+.lab-focus-dialog #pilotNavigation {position:static;margin:0;box-shadow:none;padding:6px}
+.lab-focus-body {display:grid;grid-template-columns:minmax(0,1fr);gap:8px;min-height:0;min-width:0;overflow:hidden}
+.lab-focus-dialog[data-side=open] .lab-focus-body {grid-template-columns:minmax(0,1fr) minmax(260px,26%)}
+.lab-focus-dialog[data-side=closed] .lab-focus-side {display:none}
+.lab-focus-side {overflow:auto;scrollbar-width:thin}
+.lab-focus-side .lab-station-side {height:auto;max-height:none;overflow:visible}
+.lab-focus-content>#pilotPlant,.lab-focus-content>.lab-station-tools {height:100%;width:100%;min-height:0}
+.lab-focus-dialog .lab-station-workflow {position:static;box-shadow:none}
+.lab-focus-dialog .lab-plant-heading>.lab-view-btn,.lab-focus-dialog .lab-tool-toolbar>.lab-view-btn,.lab-focus-dialog .lab-tool-name {display:none}
+.lab-focus-dialog .lab-zoom-controls {margin-left:auto}
+[data-pilot] .lab-views-ready .lab-focus-dialog .grafcet-drawing {height:max(300px,calc(100dvh - 370px))}
+@media(max-width:1049px) {
+  .lab-station.lab-views-ready {grid-template-areas:'controls' 'plant' 'plant-handle' 'side' 'tools' 'tool-handle' 'workflow';grid-template-rows:auto auto auto auto auto auto auto}
+  .lab-views-ready .lab-station-main {display:contents}
+  .lab-views-ready .lab-panel-resizer[data-panel=plant] {grid-area:plant-handle}
+  .lab-views-ready .lab-panel-resizer[data-panel=tools] {grid-area:tool-handle}
+  .lab-views-ready>.lab-station-side {position:static;max-height:none;overflow:visible}
+  .lab-views-ready>#pilotNavigation {position:static}
+  .lab-views-ready .lab-station-tools {overflow:hidden}
+  [data-pilot] #level5Content.lab-station-ready .lab-views-ready .bench.diagnostic-desk {grid-template-columns:minmax(0,1fr) minmax(210px,29%)}
+  [data-pilot] #level5Content.lab-station-ready .lab-views-ready .bench.lab-tool-full {grid-template-columns:minmax(0,1fr)}
+  [data-pilot] .lab-views-ready .grafcet-layout {grid-template-columns:minmax(0,1fr)}
+  .lab-focus-dialog[data-side=open] .lab-focus-body {grid-template-columns:minmax(0,1fr) minmax(240px,30%)}
+}
+@media(max-width:799px) {
+  .lab-views-ready .lab-plant-heading {flex-wrap:wrap;gap:5px}
+  .lab-plant-heading h2 {font-size:14px}
+  .lab-machine-state {font-size:10px}
+  .lab-plant-heading .lab-view-btn {margin-left:auto}
+  .lab-views-ready .lab-station-tools .diagnostic-card {overflow:auto}
+  [data-pilot] #level5Content.lab-station-ready .lab-views-ready .bench.diagnostic-desk {height:auto;min-height:100%;overflow:visible;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto}
+  [data-pilot] #level5Content.lab-station-ready .lab-views-ready .bench.diagnostic-desk .desk-workspace {height:max(350px,calc(var(--lab-tools-height) - 110px));overflow:hidden}
+  [data-pilot] #level5Content.lab-station-ready .lab-views-ready .desk-tools {height:auto;overflow:visible}
+  [data-pilot] #level5Content.lab-station-ready .lab-views-ready .bench.lab-tool-full .desk-workspace {height:max(350px,calc(var(--lab-tools-height) - 110px))}
+  .lab-focus-dialog {width:calc(100vw - 8px);height:calc(100dvh - 8px);padding:5px;gap:5px}
+  .lab-focus-header {gap:5px;padding:6px;flex-wrap:wrap}
+  .lab-focus-header h2 {font-size:14px}
+  .lab-focus-header .lab-view-btn {min-height:36px;font-size:11px}
+  .lab-focus-dialog .lab-focus-body,.lab-focus-dialog[data-side=open] .lab-focus-body {display:flex;flex-direction:column;overflow:auto}
+  .lab-focus-content {flex:1;min-height:330px}
+  .lab-focus-dialog[data-side=open] .lab-focus-content {flex:none;height:max(430px,calc(100dvh - 260px))}
+  .lab-focus-side {flex-shrink:0;overflow:visible}
+  .lab-focus-dialog #pilotNavigation {display:flex;flex-direction:column;align-items:stretch;flex-wrap:nowrap;max-height:25dvh;overflow:auto}
+  .lab-focus-dialog #pilotControls {width:100%;flex:none;align-items:flex-start}
+  .lab-focus-dialog #pilotControls .ctrl {width:100%;gap:4px}
+  .lab-focus-dialog #pilotControls .ctrl .btn {flex:0 1 auto}
+  .lab-focus-dialog #pilotControls select {max-width:100%}
+  .lab-focus-dialog .pilot-session {flex:none;flex-wrap:wrap;margin-left:0}
+}
+@media(max-width:540px) {
+  .lab-scheme-controls {grid-template-columns:minmax(0,1fr);max-height:48%}
+  .lab-scheme-controls .desk-zones {justify-content:flex-start}
+  .lab-tool-toolbar {gap:5px;padding:5px}
+  .lab-tool-name {font-size:14px;flex-basis:40%}
+  .lab-tool-toolbar>.lab-view-btn {order:1}
+  .lab-zoom-controls {order:2;flex-basis:100%}
+  .lab-zoom-controls .lab-view-btn {min-height:36px}
+  .lab-views-ready #pilotPlant .factory-main {padding:6px;gap:4px}
+  .lab-views-ready #pilotControls .btn {min-height:40px}
+}

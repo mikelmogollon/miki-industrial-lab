@@ -46,13 +46,16 @@ Miki.WorkspaceLayout = (() => {
       const observer = new ResizeObserver(size);
       observer.observe(document.body);
     }
-    return {phases, phaseButtons, toolArea, side, componentDetails,
+    let views;
+    return {shell, main, navigation, plant, rail, diagnostic, footer, phases, phaseButtons, toolArea, side, componentDetails,
+      connectViews(controller) { views=controller; },
       revealComponent(scroll = false) {
         componentDetails.open = true;
+        views?.showComponent();
         if (scroll) componentDetails.scrollIntoView({block:'nearest'});
       },
-      revealTools() { toolArea.scrollIntoView({block:'nearest'}); },
-      revealPlant() { plant.scrollIntoView({block:'nearest'}); }
+      revealTools() { if(!views?.reveal('tools'))toolArea.scrollIntoView({block:'nearest'}); },
+      revealPlant() { if(!views?.reveal('plant'))plant.scrollIntoView({block:'nearest'}); }
     };
   }
   return {mount};
