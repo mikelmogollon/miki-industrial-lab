@@ -36,6 +36,15 @@ Pruebas: **121/121** (`node --test tests/*.test.cjs`). Validación real en naveg
 
 El alcance sigue limitado al piloto N5, caso 3. No fusionar a `main` ni trasladar la plantilla hasta que se apruebe el diseño.
 
+### Fase 3.1: solo esquema y pistas revisables
+
+- **Solo esquema** abre el dibujo eléctrico, neumático o GRAFCET en un visor específico y encajado; los instrumentos o detalles se despliegan con el botón de la cabecera. La ampliación general sigue disponible.
+- **Volver al puesto** o Escape recuperan la vista normal, incluidos los ajustes de zoom previos, sin reiniciar la incidencia.
+- Las pistas descubiertas se pueden repasar con **Anterior** y **Siguiente**; descubrir una nueva se indica expresamente. No se contabiliza de nuevo una pista ya leída, ni se cambian las reglas de XP y desbloqueo.
+- La guía general se llama **Guía del ejercicio**. La fábrica dispone de una altura predeterminada aproximadamente un 12 % mayor, con sus tiradores originales.
+
+**125/125 pruebas** superadas y caso 3 completado manualmente en Práctica libre. [Informe y capturas de la fase 3.1](docs/informe-fase31.md).
+
 ### Navegación y generación
 
 - `js/navigation.js`: rutas comunes, modalidad y selector de nivel/caso.

@@ -4,6 +4,8 @@ Miki.WorkspaceViews = (() => {
   const bounds={plant:[240,900],tools:[420,1200]};
   const panelHeight=(name,n)=>Math.round(clamp(n,...bounds[name]));
   const names={sortingScheme:'Eléctrico',sortingPneumatic:'Neumático',sortingPlc:'PLC',sortingGrafcet:'GRAFCET',sortingHistory:'Registro',sortingDiagnose:'Diagnóstico y procedimiento'};
+  const diagramNames={sortingScheme:'Esquema eléctrico',sortingPneumatic:'Esquema neumático',sortingGrafcet:'GRAFCET'};
+  const diagramTools={sortingScheme:'Multímetro y procedimiento',sortingPneumatic:'Manómetro y componentes',sortingGrafcet:'Estado, TON y detalle'};
   // Width is relative to the visible viewport. Fit all respects the aspect ratio.
   function diagramWidth({width,height,ratio,mode,percent}) {
     if(width<=0||height<=0)return 0;
@@ -39,7 +41,9 @@ Miki.WorkspaceViews = (() => {
     const pan=button('Mover',()=>togglePan());pan.setAttribute('aria-pressed','false');pan.title='Activa el arrastre del gráfico; desactívalo para seleccionar componentes';
     const zoomGroup=el('div','lab-zoom-controls');zoomGroup.append(minus,scale,plus,reset,fit,pan);
     const toolOpen=button('⛶ Ampliar vista',()=>open('tools'));toolOpen.setAttribute('aria-haspopup','dialog');
-    toolbar.append(toolName,zoomGroup,toolOpen);rail.after(toolbar);
+    const diagramOpen=button('⛶ Solo esquema',()=>open('diagram'),'lab-view-btn lab-diagram-open');
+    diagramOpen.setAttribute('aria-haspopup','dialog');diagramOpen.title='Visor exclusivo del dibujo técnico';
+    toolbar.append(toolName,zoomGroup,toolOpen,diagramOpen);rail.after(toolbar);
     // Keep the existing electrical controls for the other levels. In this pilot
     // the shared toolbar replaces the old zoom/expand controls, not the probes.
     const legacy=byId('sortingScheme').querySelector('.desk-zoom');if(legacy)legacy.hidden=true;
@@ -126,6 +130,9 @@ Miki.WorkspaceViews = (() => {
     function togglePan(){const view=current();if(!view||view.kind!=='diagram')return;view.moving=!view.moving;view.viewport.classList.toggle('lab-pan',view.moving);pan.setAttribute('aria-pressed',String(view.moving))}
     function setTool(name){
       activeName=name;toolName.textContent=names[name]||'Herramienta';zoomGroup.hidden=!current();pan.hidden=current()?.kind!=='diagram';
+      diagramOpen.hidden=!diagramNames[name];
+      diagramOpen.setAttribute('aria-label','Ampliar solo '+(diagramNames[name]||'esquema'));
+      if(dialog.open&&dialog.dataset.view==='diagram'&&diagramSession?.name!==name)configure('tools');
       if(dialog.open&&dialog.dataset.view==='tools')focusTitle.textContent=names[name]||'Herramienta';
       scheduleZoom();
     }
@@ -134,33 +141,78 @@ Miki.WorkspaceViews = (() => {
     // browser handles focus containment and Escape. Restore their exact positions.
     const dialog=el('dialog','lab-focus-dialog');dialog.setAttribute('aria-labelledby','labFocusTitle');
     const focusHeader=el('header','lab-focus-header'),focusTitle=el('h2','','Vista ampliada');focusTitle.id='labFocusTitle';
+    const focusState=el('span','lab-machine-state','Estación preparada');focusState.hidden=true;
     const showSideButton=button('Mostrar incidencia',()=>showSide(dialog.dataset.side!=='open'));
+    const showDiagramTools=button('Mostrar instrumentos',()=>diagramDetails(dialog.dataset.details!=='open'));
+    showDiagramTools.hidden=true;
     const closeButton=button('× Volver al puesto',()=>close(),'lab-view-btn lab-return');closeButton.autofocus=true;
-    focusHeader.append(focusTitle,showSideButton,closeButton);
+    focusHeader.append(focusTitle,focusState,showSideButton,showDiagramTools,closeButton);
     const focusControls=el('div','lab-focus-controls'),focusBody=el('div','lab-focus-body'),focusContent=el('div','lab-focus-content'),focusSide=el('div','lab-focus-side'),focusFooter=el('div','lab-focus-footer');
     focusBody.append(focusContent,focusSide);dialog.append(focusHeader,focusControls,focusBody,focusFooter);shell.append(dialog);
-    let moved=[],opener,page;
+    let moved=[],opener,page,diagramSession,diagramAside;
     function move(node,parent){const anchor=document.createComment('lab-view-position');node.before(anchor);moved.push({node,anchor});parent.append(node)}
     function restoreNodes(){for(const {node,anchor} of moved)anchor.replaceWith(node);moved=[]}
     function showSide(on){dialog.dataset.side=on?'open':'closed';showSideButton.textContent=on?'Ocultar incidencia':'Mostrar incidencia';showSideButton.setAttribute('aria-expanded',String(on));scheduleZoom()}
+    function diagramDetails(on){
+      dialog.dataset.details=on?'open':'closed';
+      showDiagramTools.textContent=(on?'Ocultar · ':'Mostrar · ')+(diagramTools[activeName]||'Detalle');
+      showDiagramTools.setAttribute('aria-expanded',String(on));scheduleZoom();
+    }
+    function startDiagram(){
+      const view=current(),panel=byId(activeName);
+      diagramSession={name:activeName,mode:view.mode,percent:view.percent,moving:view.moving,anchor:scrollAnchor(view.viewport)};
+      view.mode='fit';view.percent=100;view.moving=false;view.viewport.classList.remove('lab-pan');
+      // Reuse the live diagram in its own panel: no clone, no new simulation.
+      if(activeName==='sortingScheme'){
+        diagramAside=el('div','lab-diagram-extra');toolArea.querySelector('.desk-tools').append(diagramAside);
+        for(const node of [how,relations,locationNote])if(node)move(node,diagramAside);
+      }else if(activeName==='sortingPneumatic'){
+        diagramAside=el('div','lab-diagram-extra');toolArea.querySelector('.desk-tools').append(diagramAside);
+        for(const node of [...panel.children])if(node!==view.viewport)move(node,diagramAside);
+      }else{
+        const monitor=panel.querySelector('.grafcet-monitor'),layout=panel.querySelector('.grafcet-layout');
+        diagramAside=el('aside','lab-diagram-grafcet-detail');diagramAside.setAttribute('aria-label','Detalle, temporizador y señales');monitor.append(diagramAside);
+        for(const node of [...monitor.children])if(node!==layout&&node!==diagramAside)move(node,diagramAside);
+        for(const node of [...layout.children])if(node!==view.viewport)move(node,diagramAside);
+        for(const node of [...panel.children])if(node!==monitor)move(node,diagramAside);
+      }
+      diagramDetails(false);
+    }
+    function finishDiagram(){
+      if(!diagramSession)return;
+      const saved=diagramSession,v=views.get(saved.name);diagramSession=null;
+      diagramAside?.remove();diagramAside=null;
+      v.mode=saved.mode;v.percent=saved.percent;v.moving=saved.moving;
+      v.viewport.classList.toggle('lab-pan',v.moving);
+      requestAnimationFrame(()=>{if(activeName===saved.name){applyZoom(false);restoreAnchor(v.viewport,saved.anchor)}});
+    }
     function configure(target){
-      restoreNodes();dialog.dataset.view=target;focusTitle.textContent=target==='plant'?'Fábrica interactiva':names[activeName]||'Herramienta';
-      move(navigation,focusControls);move(target==='plant'?plant:toolArea,focusContent);move(side,focusSide);move(footer,focusFooter);
-      showSide(target==='plant'&&!matchMedia('(max-width:799px)').matches);scheduleZoom();
+      restoreNodes();finishDiagram();
+      if(target==='diagram'&&!diagramNames[activeName])target='tools';
+      dialog.dataset.view=target;dialog.dataset.diagram=activeName;
+      focusTitle.textContent=target==='plant'?'Fábrica interactiva':target==='diagram'?diagramNames[activeName]:names[activeName]||'Herramienta';
+      focusState.hidden=showDiagramTools.hidden=target!=='diagram';showSideButton.hidden=target==='diagram';
+      if(target==='diagram'){
+        move(toolArea,focusContent);showSide(false);startDiagram();
+      }else{
+        move(navigation,focusControls);move(target==='plant'?plant:toolArea,focusContent);move(side,focusSide);move(footer,focusFooter);
+        showSide(target==='plant'&&!matchMedia('(max-width:799px)').matches);
+      }
+      scheduleZoom();
     }
     function open(target){
-      if(dialog.open){if(dialog.dataset.view!==target)configure(target);return}
+      if(dialog.open){if(dialog.dataset.view!==target){configure(target);closeButton.focus({preventScroll:true})}return}
       opener=document.activeElement;page={x:window.scrollX,y:window.scrollY};configure(target);dialog.showModal();document.body.classList.add('lab-focus-open');closeButton.focus({preventScroll:true});scheduleZoom();
     }
-    function finishClose(){if(!moved.length)return;restoreNodes();document.body.classList.remove('lab-focus-open');window.scrollTo({left:page.x,top:page.y,behavior:'instant'});opener?.focus({preventScroll:true});measures.forEach(fn=>fn());scheduleZoom()}
+    function finishClose(){if(!moved.length)return;restoreNodes();finishDiagram();document.body.classList.remove('lab-focus-open');window.scrollTo({left:page.x,top:page.y,behavior:'instant'});opener?.focus({preventScroll:true});measures.forEach(fn=>fn());scheduleZoom()}
     function close(){if(dialog.open)dialog.close();finishClose()}
     dialog.addEventListener('cancel',e=>{e.preventDefault();close()});dialog.addEventListener('close',()=>{if(!dialog.open)finishClose()});
     const sync=()=>{if(!dialog.open){measures.forEach(fn=>fn());shell.style.setProperty('--lab-controls-height',navigation.getBoundingClientRect().height+'px')}scheduleZoom()};
     if(typeof ResizeObserver==='function'){const observer=new ResizeObserver(sync);for(const view of views.values())observer.observe(view.viewport);observer.observe(navigation)}
     window.addEventListener('resize',sync);
-    function setState(v){const next=v.alarm?'alarm':v.ticking?'running':'idle';if(state.dataset.state!==next){state.dataset.state=next;state.textContent=next==='alarm'?'Alarma activa':next==='running'?'Ciclo en marcha':'Estación detenida'}}
+    function setState(v){const next=v.alarm?'alarm':v.ticking?'running':'idle';if(state.dataset.state!==next){for(const node of [state,focusState]){node.dataset.state=next;node.textContent=next==='alarm'?'Alarma activa':next==='running'?'Ciclo en marcha':'Estación detenida'}}focusState.title=v.alarm||''}
     setTool(activeName);
     return {setTool,setState,open,close,reveal(target){if(!dialog.open)return false;open(target);return true},showComponent(){if(dialog.open&&dialog.dataset.view==='plant')showSide(true)}};
   }
-  return {mount,panelHeight,diagramWidth,scrollAnchor,restoreAnchor};
+  return {mount,panelHeight,diagramWidth,scrollAnchor,restoreAnchor,diagramNames};
 })();

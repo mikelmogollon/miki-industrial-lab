@@ -180,7 +180,7 @@ Miki.Pilot = (() => {
       name==='sortingPneumatic'?byId('learningPressure'):null;
     home.querySelector('#learningHow').after(requirements);
     if(instrument)instrument.after(feedback);
-    else home.querySelector('#learningHints').before(feedback);
+    else home.querySelector('#learningHintPanel').before(feedback);
     Guide.display(name);
   }
 

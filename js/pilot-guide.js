@@ -3,8 +3,23 @@ Miki.PilotGuide = (() => {
   const E=Miki.PilotEvidence, lesson=Miki.PilotLesson;
   const $=id=>document.getElementById(id);
   const write=(node,value)=>{if(node.textContent!==value)node.textContent=value};
-  let guided, career, callbacks, caseId, hintCount, sample, repeated, pressureRecord, last,
+  let guided, career, callbacks, caseId, hintState, sample, repeated, pressureRecord, last,
     tool='plant', activeQuestion, answers, action, capturedTrip;
+
+  // Session-only presentation. The unlocked prefix never shrinks and revisiting
+  // a discovered hint does not count again. The mode still limits visibility.
+  function hintNavigation(state,limit,canDiscover=true,direction=0){
+    const discovered=state.discovered, visible=Math.min(discovered,limit);
+    let index=visible?Math.max(0,Math.min(state.index,visible-1)):-1, count=discovered;
+    if(direction<0&&index>0)index--;
+    if(direction>0){
+      if(index+1<visible)index++;
+      else if(canDiscover&&visible<limit){count++;index=visible;}
+    }
+    const shown=Math.min(count,limit), reviewNext=index+1<shown;
+    const discoverNext=canDiscover&&!reviewNext&&shown<limit;
+    return {discovered:count,index,shown,previous:index>0,reviewNext,discoverNext};
+  }
 
   function mount(options) {
     callbacks=options;
@@ -15,13 +30,16 @@ Miki.PilotGuide = (() => {
     $('pilotTrainingToggle').hidden=career;
     $('pilotTraining').onchange=e=>{
       guided=e.target.checked;
-      hintCount=0;
       refresh();
     };
     $('learningObserve').onclick=options.observe;
     $('learningElectrical').onclick=()=>options.open('sortingScheme');
     $('learningHints').onclick=()=>{
-      if(hintCount<lesson.availableHints(guided).length)hintCount++;
+      hintState=hintNavigation(hintState,lesson.availableHints(guided).length,!last.state.diagnosed,1);
+      refresh();
+    };
+    $('learningHintPrevious').onclick=()=>{
+      hintState=hintNavigation(hintState,lesson.availableHints(guided).length,false,-1);
       refresh();
     };
     $('learningAction').onclick=()=>action?.run();
@@ -34,7 +52,7 @@ Miki.PilotGuide = (() => {
   }
   function begin(id) {
     caseId=id;
-    hintCount=0;
+    hintState={discovered:0,index:-1};
     sample=null;
     repeated=false;
     pressureRecord=null;
@@ -132,10 +150,18 @@ Miki.PilotGuide = (() => {
     $('learningElectrical').hidden=state.diagnosed||review.points.size>=2||tool==='sortingScheme';
     const hints=lesson.availableHints(guided);
     const count=hints.length;
-    $('learningHints').hidden=state.diagnosed;
-    $('learningHints').disabled=hintCount>=count;
-    write($('learningHints'),hintCount>=count?'Pistas consultadas':hintCount?'Siguiente pista':'Solicitar pista');
-    write($('learningHintText'),hintCount?hints[hintCount-1]:'');
+    hintState=hintNavigation(hintState,count,!state.diagnosed);
+    const {discovered,index,shown,previous,reviewNext,discoverNext}=hintState;
+    $('learningHintPanel').hidden=state.diagnosed&&!shown;
+    $('learningHintPrevious').hidden=shown===0;
+    $('learningHintPrevious').disabled=!previous;
+    $('learningHints').disabled=!reviewNext&&!discoverNext;
+    $('learningHints').dataset.discover=String(discoverNext);
+    write($('learningHints'),reviewNext?'Siguiente':discoverNext?(shown?'Descubrir siguiente pista':'Solicitar pista'):'Pistas consultadas');
+    write($('learningHintCount'),`${discovered} ${discovered===1?'pista consultada':'pistas consultadas'}`);
+    $('learningHintPosition').hidden=index<0;
+    write($('learningHintPosition'),index<0?'':`Pista ${index+1} de ${shown}${discovered>shown?' · modo autónomo':''}`);
+    write($('learningHintText'),index>=0?hints[index]:'');
     const next=Miki.SortingIntervention.next(state);
     const goal=state.done?'Incidencia verificada':state.repaired?'Verifica una caja alta nueva':state.diagnosed?'Sigue la preparación e intervención':
       review.ready?'Formula y justifica tu diagnóstico':guided ? (!review.observation?'Reproduce y observa el ciclo':'Investiga y contrasta las evidencias'):'Reúne evidencias para validar una hipótesis';
@@ -190,5 +216,5 @@ Miki.PilotGuide = (() => {
     }
     dialog.append(section);
   }
-  return {mount,render,display,measured,recordPressure,summary};
+  return {mount,render,display,measured,recordPressure,summary,hintNavigation};
 })();

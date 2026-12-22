@@ -14,7 +14,7 @@ const pilot=`
   <span id="pilotModeProgress" hidden></span>
   <a href="index.html">Volver a la fábrica</a>
   <div id="installationHeaderActions"></div>
-  <details><summary>Ayuda</summary><p>Arranca la estación y contrasta la orden, la presión, el movimiento y las señales. Usa la guía para preparar la intervención y verificar una caja alta nueva.</p></details>
+  <details><summary>Guía del ejercicio</summary><p>Arranca la estación y contrasta la orden, la presión, el movimiento y las señales. Usa la guía para preparar la intervención y verificar una caja alta nueva.</p></details>
 </header>
 <dialog id="installationDialog" class="installation-dialog" aria-labelledby="installationTitle">
  <header><h2 id="installationTitle">Conoce la instalación</h2><button type="button" id="closeInstallation" class="btn">Volver a la incidencia</button></header>
@@ -80,8 +80,12 @@ const pilot=`
         <button id="learningElectrical" class="btn" type="button">Ir a Eléctrico</button>
       </section>
       <p id="learningFeedback" role="status"></p>
-      <button id="learningHints" class="btn" type="button">Solicitar pista</button>
-      <p id="learningHintText" role="status"></p>
+      <section id="learningHintPanel" aria-labelledby="learningHintTitle">
+        <div class="lab-hint-heading"><h4 id="learningHintTitle">Pistas del ejercicio</h4><span id="learningHintCount">0 pistas consultadas</span></div>
+        <p id="learningHintPosition" hidden></p>
+        <p id="learningHintText" role="status" aria-atomic="true"></p>
+        <div class="lab-hint-actions"><button id="learningHintPrevious" class="btn" type="button" disabled hidden>Anterior</button><button id="learningHints" class="btn" type="button">Solicitar pista</button></div>
+      </section>
       <details id="learningQuestion" hidden><summary></summary><div></div><p role="status"></p></details>
     </section>
     <div class="pilot-progress">

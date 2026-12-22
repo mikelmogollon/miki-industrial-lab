@@ -38,3 +38,13 @@ test('La revisión visual se carga únicamente en el piloto y no contiene llamad
   assert.match(module,/dialog\.showModal\(\)/);assert.match(module,/anchor\.replaceWith\(node\)/);
   assert.match(module,/pointercancel/);assert.match(module,/ArrowDown/);
 });
+test('El visor individual está disponible solo en los tres esquemas y reutiliza el mismo diálogo',()=>{
+  const module=read('js/workspace-views.js');
+  assert.deepEqual(Object.keys(context.Miki.WorkspaceViews.diagramNames),['sortingScheme','sortingPneumatic','sortingGrafcet']);
+  assert.match(module,/open\('diagram'\)/);
+  assert.match(module,/view\.mode='fit'/);
+  assert.match(module,/v\.mode=saved\.mode;v\.percent=saved\.percent/);
+  assert.match(module,/restoreAnchor\(v\.viewport,saved\.anchor\)/);
+  assert.doesNotMatch(module,/cloneNode\(/);
+  assert.match(read('css/workspace-views.css'),/\[data-view=diagram\]\[data-details=open\]/);
+});
