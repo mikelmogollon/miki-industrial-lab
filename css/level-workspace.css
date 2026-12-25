@@ -163,3 +163,12 @@
 .lab-level-station .lab-sorting-controls>.caseGuide{flex:1 1 100%;width:100%;justify-content:space-between;flex-wrap:wrap}
 .lab-level-station .lab-sorting-controls>.caseGuide>div:first-child{flex:1 1 240px;min-width:0}
 .lab-level-station .lab-sorting-controls .ctrl>*{max-width:100%}
+/* Give the single station enough vertical space for the actual equipment. */
+.lab-motor-station.lab-views-ready{--lab-plant-height:clamp(490px,58dvh,560px)}
+.lab-motor-station .lab-level-plant>.cardhead[hidden]{display:none!important}
+.lab-motor-station .lab-plant-heading .flag{font-size:10px;white-space:nowrap;order:1}
+.lab-motor-station .lab-level-plant>.pad{gap:4px;padding:0}
+.lab-motor-station .lab-level-plant .motor-station-host{min-height:0;flex:1}
+.lab-motor-station .lab-level-plant .statusBox{padding:0}
+@media(max-width:799px){.lab-motor-station.lab-views-ready{--lab-plant-height:clamp(430px,57dvh,510px)}.lab-motor-station .lab-plant-heading{flex-wrap:wrap}}
+.lab-motor-station.lab-motor-completed .lab-plant-heading .flag{background:#e5f3ea;color:#17683f;border-color:#a9d2b8}

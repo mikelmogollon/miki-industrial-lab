@@ -53,10 +53,11 @@ Miki.LevelWorkspace=(()=>{
       }
     });
     layout.phaseButtons[3].lastChild.textContent='Verificar / completar';
-    layout.shell.classList.add('lab-level-station');
+    layout.shell.classList.add('lab-level-station');if(level===1)layout.shell.classList.add('lab-motor-station');
     host.querySelector('.plant').addEventListener('click',e=>{if(e.target.closest('[data-component]'))layout.revealComponent(true)});
     host.querySelector('.plant').addEventListener('keydown',e=>{if(['Enter',' '].includes(e.key)&&e.target.closest('[data-component]'))layout.revealComponent(true)});
     const views=Miki.WorkspaceViews.mount(layout,{ids:config,level});layout.connectViews(views);
+    if(level===1){const heading=plant.querySelector('.cardhead');const flag=heading.querySelector('.flag');if(flag)plant.querySelector('.lab-plant-heading').append(flag);heading.hidden=true;}
     if(level===5)explorer=Miki.FactoryExplorer.mount({exercise:true,initialView:'general',onSelect(id){
       Miki.SortingUI.relate(root,id);layout.revealComponent(true);
     }});
@@ -74,7 +75,7 @@ Miki.LevelWorkspace=(()=>{
   function activate(level){for(const [n,v] of mounted)if(n!==level)v.views.close();const v=mounted.get(level);if(v)requestAnimationFrame(()=>v.views.setTool(v.activeTool||v.i.scheme))}
   function showTool(level,name){const v=mounted.get(level);if(!v)return;v.activeTool=name;v.views.setTool(name);if(v.last)render(...v.last)}
   function render(s,snapshot){
-    const v=mounted.get(s.level);if(!v)return;v.last=[s,snapshot];v.views.setState(snapshot);if(v.explorer){v.explorer.render(snapshot);const id=v.root.dataset.selectedComponent;if(id)v.explorer.select(id,false);}
+    const v=mounted.get(s.level);if(!v)return;v.last=[s,snapshot];v.views.setState(snapshot);if(s.level===1)v.layout.shell.classList.toggle('lab-motor-completed',s.done);if(v.explorer){v.explorer.render(snapshot);const id=v.root.dataset.selectedComponent;if(id)v.explorer.select(id,false);}
     const position=$('casePosition'+s.level);if(position.firstChild)position.firstChild.textContent='Caso '+(Miki.Learning.faults(s.level).indexOf(s.fault)+1)+' de 3';
     const prepared=Miki.Intervention.state(s).entered;
     const phase=s.done||s.repaired?3:prepared?2:s.diagnosed||v.activeTool===v.i.diagnose?1:0;
