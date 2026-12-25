@@ -52,3 +52,18 @@
 .mini-plant-viewport:has(.motor-station){background:#e8eff4;border-color:#b9cddc}
 .mini-plant-svg.motor-station .n1-zone,.mini-plant-svg.motor-station .n1-caption,.mini-plant-svg.motor-station .n1-white,.mini-plant-svg.motor-station .machine-meta{display:none}
 @media(max-width:620px){.n1-camera-bar{gap:4px}.n1-camera-button{min-height:34px;padding:5px 7px}.n1-camera-zoom{margin-left:0}}
+/* N2 and N3/N4: same presentation grammar, with level-specific signals. */
+.motor-station.sensor-station .plant-status{fill:#536f81}
+.motor-station.sensor-station.is-counted .plant-status{fill:#17683f}
+.motor-station.sensor-station.is-isolated .plant-status{fill:#845711}
+.motor-station .station-id{fill:#657f91;font-size:15px;letter-spacing:2px;font-weight:650}
+.motor-station .zone-caption{fill:#617f93;font-size:14px;letter-spacing:1.2px;font-weight:650}
+.motor-station .cabinet-title{fill:#e2edf5;font-size:13px;font-weight:650}
+.motor-station .cabinet-ref{fill:#294d65;font-size:15px;font-weight:750}
+.motor-station .factory-part.transfer-running .belt-motion{animation:n1-belt-running 1.4s linear infinite}
+.transfer-realistic .plc-io text{font-size:13px}
+.transfer-realistic .plant-status{font-size:16px}
+.transfer-realistic.has-alarm .plant-status{fill:#9d3535}
+.transfer-realistic.is-isolated .plant-status{fill:#845711}
+.mini-plant-svg.transfer-realistic .station-id,.mini-plant-svg.transfer-realistic .zone-caption,.mini-plant-svg.transfer-realistic .cabinet-title{display:none}
+@media(prefers-reduced-motion:reduce){.motor-station *{animation:none!important;transition:none!important}}

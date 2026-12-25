@@ -45,10 +45,12 @@ Miki.FactoryScene=(()=>{
 
  // N1 exercises use exactly the same transport and drive primitives. The cabinet
  // is deliberately simpler: no B1, M2 or pneumatics outside this level's model.
- function motorStation(){
+ const packageDef=`<pattern id="fp-package-n1" width="1" height="1" patternContentUnits="objectBoundingBox"><path d="M.03 .2L.25 .03H.96L.76 .2Z" fill="#dbba7f" stroke="#b18c4f" stroke-width=".017"/><path d="M.76 .2L.96 .03V.77L.76 .97Z" fill="#a77a3b" stroke="#956d35" stroke-width=".017"/><path d="M.03 .2H.76V.97H.03Z" fill="#c69a55" stroke="#9e753f" stroke-width=".017"/><path d="M.38 .97V.2L.59 .03" stroke="#eed4a1" stroke-width=".09" fill="none"/><path d="M.09 .78h.14m-.14 .07h.11" stroke="#8f6736" stroke-width=".025"/></pattern>`;
+ function motorStation(level=1){
+  const detection=level===2;
   const item=(id,label,body,x,y,w,h)=>`<g class="plant-component" data-component="${id}" role="button" tabindex="0" aria-label="Inspeccionar ${label}"><title>${label}</title><rect class="component-frame" x="${x}" y="${y}" width="${w}" height="${h}" rx="5"/>${body}</g>`;
-  return `<svg class="industrial-scene motor-station" viewBox="0 0 720 420" preserveAspectRatio="xMidYMid meet" role="group" aria-label="CV-01: armario de mando, cinta transportadora y motor M1" tabindex="0">
-  ${definitions}<defs><pattern id="fp-package-n1" width="1" height="1" patternContentUnits="objectBoundingBox"><path d="M.03 .2L.25 .03H.96L.76 .2Z" fill="#dbba7f" stroke="#b18c4f" stroke-width=".017"/><path d="M.76 .2L.96 .03V.77L.76 .97Z" fill="#a77a3b" stroke="#956d35" stroke-width=".017"/><path d="M.03 .2H.76V.97H.03Z" fill="#c69a55" stroke="#9e753f" stroke-width=".017"/><path d="M.38 .97V.2L.59 .03" stroke="#eed4a1" stroke-width=".09" fill="none"/><path d="M.09 .78h.14m-.14 .07h.11" stroke="#8f6736" stroke-width=".025"/></pattern></defs>
+  return `<svg class="industrial-scene motor-station${detection?' sensor-station':''}" viewBox="0 0 720 420" preserveAspectRatio="xMidYMid meet" role="group" aria-label="CV-01: armario de mando, cinta transportadora y motor M1${detection?' y sensor B1':''}" tabindex="0">
+  ${definitions}<defs>${packageDef}${detection?'<pattern id="beltpat2" width="36" height="48" patternUnits="userSpaceOnUse"><rect width="36" height="48" fill="#263e50"/><path d="M2 0V48" stroke="#91a7b4" stroke-width="2" opacity=".3"/></pattern>':''}</defs>
   <rect x="-100" y="-100" width="920" height="620" fill="url(#fp-floor)"/><rect x="12" y="58" width="696" height="330" fill="url(#fp-grid)"/><path d="M22 376H698" stroke="#a3b8c8" opacity=".55"/>
   <text x="34" y="29" class="n1-zone">01 / CONTROL</text><text x="352" y="29" class="n1-zone">02 / TRANSPORTE</text>
   <ellipse cx="166" cy="369" rx="131" ry="12" fill="#16344a16"/>
@@ -56,21 +58,56 @@ Miki.FactoryScene=(()=>{
   <rect x="40" y="77" width="226" height="275" rx="5" fill="url(#fp-cabinet)" stroke="#56758b" stroke-width="1.5"/><rect x="51" y="88" width="204" height="247" rx="3" fill="#cbd8e1" stroke="#91a9ba"/>
   <rect x="60" y="97" width="186" height="24" rx="3" fill="#1e4059"/><text x="153" y="113" class="n1-white" text-anchor="middle">CV-01 / CUADRO DE MANDO</text>
   <path d="M61 132H246M61 217H246M61 287H246" stroke="#95acbd" stroke-width="5"/>
-  ${item('PLC','PLC de mando',`<rect x="65" y="138" width="176" height="70" rx="4" fill="#2d536d" stroke="#7193ac"/><rect x="72" y="145" width="50" height="54" rx="2" fill="#19384e"/><text x="79" y="160" class="n1-white">CPU</text><circle cx="112" cy="155" r="3" fill="#48b692"/><text x="79" y="188" class="n1-tiny n1-white">RUN</text><path d="M131 145v54m36-54v54m36-54v54" stroke="#5c809a" stroke-width="1.4"/><g class="plc-io"><circle data-led="input" cx="137" cy="157" r="4"/><text data-label="input" x="144" y="161">I0.0 · 0</text><circle data-led="start" cx="137" cy="175" r="4"/><text data-label="start" x="144" y="179">I0.1 · 0</text><circle data-led="output" cx="137" cy="193" r="4"/><text data-label="output" x="144" y="197">Q0.0 · 0</text></g><path d="M214 148v46m5-46v46m5-46v46m5-46v46" stroke="#547b94" stroke-width="2"/>`,61,133,184,80)}
-  ${item('QS1','QS1 – seccionamiento',`<rect x="68" y="225" width="42" height="43" rx="3" fill="#eaf0f3" stroke="#9badba"/><rect x="78" y="231" width="22" height="29" rx="3" fill="#25485e"/><path d="M89 236v18" stroke="#b5c7d2" stroke-width="3"/><text x="89" y="281" class="n1-ref" text-anchor="middle">QS1</text>`,62,221,54,64)}
-  ${item('F2','F2 – protección del motor',`<rect x="131" y="225" width="42" height="43" rx="3" fill="#eaf0f3" stroke="#9badba"/><rect x="141" y="231" width="22" height="29" rx="3" fill="#25485e"/><path d="M152 236v18" stroke="#b5c7d2" stroke-width="3"/><text x="152" y="281" class="n1-ref" text-anchor="middle">F2</text>`,125,221,54,64)}
+  ${item('PLC','PLC de mando',`<rect x="65" y="138" width="176" height="70" rx="4" fill="#2d536d" stroke="#7193ac"/><rect x="72" y="145" width="50" height="54" rx="2" fill="#19384e"/><text x="79" y="160" class="n1-white">CPU</text><circle cx="112" cy="155" r="3" fill="#48b692"/><text x="79" y="188" class="n1-tiny n1-white">RUN</text><path d="M131 145v54m36-54v54m36-54v54" stroke="#5c809a" stroke-width="1.4"/><g class="plc-io"><circle data-led="input" cx="137" cy="157" r="4"/><text data-label="input" x="144" y="161">${detection?'I0.2':'I0.0'} · 0</text>${detection?'':'<circle data-led="start" cx="137" cy="175" r="4"/><text data-label="start" x="144" y="179">I0.1 · 0</text>'}<circle data-led="output" cx="137" cy="193" r="4"/><text data-label="output" x="144" y="197">Q0.0 · 0</text></g><path d="M214 148v46m5-46v46m5-46v46m5-46v46" stroke="#547b94" stroke-width="2"/>`,61,133,184,80)}
+  ${item(detection?'QS2':'QS1',detection?'QS2 – seccionamiento':'QS1 – seccionamiento',`<rect x="68" y="225" width="42" height="43" rx="3" fill="#eaf0f3" stroke="#9badba"/><rect x="78" y="231" width="22" height="29" rx="3" fill="#25485e"/><path d="M89 236v18" stroke="#b5c7d2" stroke-width="3"/><text x="89" y="281" class="n1-ref" text-anchor="middle">${detection?'QS2':'QS1'}</text>`,62,221,54,64)}
+  ${item(detection?'F3':'F2',detection?'F3 – protección del sensor':'F2 – protección del motor',`<rect x="131" y="225" width="42" height="43" rx="3" fill="#eaf0f3" stroke="#9badba"/><rect x="141" y="231" width="22" height="29" rx="3" fill="#25485e"/><path d="M152 236v18" stroke="#b5c7d2" stroke-width="3"/><text x="152" y="281" class="n1-ref" text-anchor="middle">${detection?'F3':'F2'}</text>`,125,221,54,64)}
   ${item('K1','K1 – relé del motor',`<rect x="193" y="225" width="42" height="43" rx="3" fill="#748e9e" stroke="#4f6e84"/><rect x="202" y="234" width="24" height="21" rx="2" fill="#24475f"/><path d="M205 250l18-13" stroke="#9db5c4" stroke-width="1.5"/><text x="214" y="281" class="n1-ref" text-anchor="middle">K1</text>`,187,221,54,64)}
-  ${item('S0','S0 paro y S1 marcha',`<rect x="61" y="293" width="185" height="35" rx="4" fill="#819aab" stroke="#68889e"/><circle cx="82" cy="309" r="11" fill="#953e45" stroke="#e1a5a8" stroke-width="2"/><circle cx="179" cy="309" r="11" fill="#26795e" stroke="#8ac4ae" stroke-width="2"/><text x="98" y="313" class="n1-white">S0 · PARO</text><text x="194" y="313" class="n1-white">S1</text>`,58,289,191,42)}
+  ${detection?item('W1','W1 – cable de señal',`<rect x="61" y="293" width="185" height="35" rx="4" fill="#819aab" stroke="#68889e"/><path d="M70 304h22m-22 8h22m-22 8h22" stroke="#27465e" stroke-width="3"/><text x="102" y="307" class="n1-white">W1 / CAMPO</text><text x="102" y="320" class="n1-white">BN · BK · BU</text>`,58,289,191,42):item('S0','S0 paro y S1 marcha',`<rect x="61" y="293" width="185" height="35" rx="4" fill="#819aab" stroke="#68889e"/><circle cx="82" cy="309" r="11" fill="#953e45" stroke="#e1a5a8" stroke-width="2"/><circle cx="179" cy="309" r="11" fill="#26795e" stroke="#8ac4ae" stroke-width="2"/><text x="98" y="313" class="n1-white">S0 · PARO</text><text x="194" y="313" class="n1-white">S1</text>`,58,289,191,42)}
   <rect x="255" y="195" width="5" height="35" rx="2" fill="#a7bac7"/><path d="M58 352v11h26v-11m139 0v11h26v-11" fill="#456882"/>
   <text x="153" y="389" class="n1-caption" text-anchor="middle">ARMARIO DE CONTROL · 24 V CC</text>
   <path d="M286 249H312V350H555V270" fill="none" stroke="#b8c8d3" stroke-width="8" stroke-linejoin="round"/><path d="M286 249H312V350H555V270" fill="none" stroke="#64869b" stroke-width="2" stroke-linejoin="round" stroke-dasharray="5 3"/>
-  <g transform="translate(121 -61) scale(.64)">${belt('CV-01',350,530)}${motor('M1',658)}</g>
-  <rect id="movingCrate" x="435" y="110" width="36" height="39" fill="url(#fp-package-n1)"/>
+  <g transform="translate(121 -61) scale(.64)">${detection?belt('CV-01',350,530).replace('url(#fp-band)','url(#beltpat2)'):belt('CV-01',350,530)}${motor('M1',658)}</g>
+  <rect id="${detection?'sensorCrate':'movingCrate'}" x="${detection?465:435}" y="110" width="36" height="39" fill="url(#fp-package-n1)"/>${detection?`<path d="M286 239H305V62H540" fill="none" stroke="#7193a6" stroke-dasharray="4 3" stroke-width="1.7"/><g transform="translate(121 -61) scale(.64)">${sensor('B1',666,205).replace('data-led="B1"','id="sensorLed" data-led="B1"').replace('data-beam="B1"','id="sensorBeam" data-beam="B1"')}</g><text x="567" y="70" class="n1-caption">I0.2</text>`:''}
   <path d="M351 108H677m-9-5 9 5-9 5" fill="none" stroke="#658ba2" stroke-width="1.6" stroke-dasharray="5 4"/>
   <text x="352" y="96" class="n1-caption">SENTIDO DE AVANCE</text>
-  <circle id="motorLed" cx="637" cy="247" r="5" fill="#b34f44" stroke="#edf2f5" stroke-width="1.5"/><text x="507" y="298" class="n1-caption">MOTOR CC</text>
-  <rect x="345" y="383" width="339" height="29" rx="5" fill="#f3f7f9" stroke="#a9bfce"/><text id="machineStatus" x="514" y="402" text-anchor="middle" class="plant-status">MOTOR PARADO</text>
-  </svg>`.replaceAll('fp-','n1-');
+  <circle id="${detection?'sensorMotorIndicator':'motorLed'}" cx="${detection?592:637}" cy="247" r="5" fill="#b34f44" stroke="#edf2f5" stroke-width="1.5"/><text x="507" y="298" class="n1-caption">MOTOR CC</text>
+  <rect x="345" y="383" width="339" height="29" rx="5" fill="#f3f7f9" stroke="#a9bfce"/><text id="${detection?'sensorStatusOnPlant':'machineStatus'}" x="514" y="402" text-anchor="middle" class="plant-status">${detection?'ESPERANDO CAJA':'MOTOR PARADO'}</text>
+  </svg>`.replaceAll('fp-',detection?'n2-':'n1-');
  }
-  return {width:W,height:H,catalog,svg,motorStation};
+
+ // N3 and N4 share the physical transfer station; only the observable data differs.
+ const transferWidth=1460,transferHeight=720;
+ function transferPosition(position,level){
+  const anchors=[[0,365],[.08,390],[level===4?.43:.45,844],[.55,940],[.90,1184],[1,1380]];
+  const p=Math.max(0,Math.min(1,Number(position)||0));
+  for(let n=1;n<anchors.length;n++){const [x0,y0]=anchors[n-1],[x1,y1]=anchors[n];if(p<=x1)return y0+(y1-y0)*(p-x0)/(x1-x0)}
+  return 1380;
+ }
+ function transferStation(level=3){
+  const item=(id,label,body,x,y,w,h)=>`<g class="plant-component" data-component="${id}" role="button" tabindex="0" aria-label="Inspeccionar ${label}"><title>${label}</title><rect class="component-frame" x="${x}" y="${y}" width="${w}" height="${h}" rx="7"/>${body}</g>`;
+  const devices=[['QS'+level,'Seccionamiento local'],...(level===4?[['F2','Protección de M1']]:[]),['F4','Protección de M2'],['K1','Mando de M1'],['K2','Mando de M2']];
+  const divider=level===4?3:2;
+  const unit=(id,label,n)=>{const column=n%3,row=Math.floor(n/3),x=101+column*53,y=419+row*85;return item(id,id+' · '+label,`<rect x="${x}" y="${y}" width="39" height="49" rx="3" fill="${n<divider?'#edf1f2':'#728d9f'}" stroke="#7995a9"/><rect x="${x+9}" y="${y+9}" width="21" height="29" rx="3" fill="#25485e"/><path d="M${x+19} ${y+14}v19" stroke="#b6c8d3" stroke-width="3"/><text x="${x+19}" y="${y+65}" text-anchor="middle" class="cabinet-ref">${id}</text>`,x-5,y-5,49,76)};
+  return `<svg class="industrial-scene motor-station transfer-scene transfer-realistic" viewBox="0 0 ${transferWidth} ${transferHeight}" preserveAspectRatio="xMidYMid meet" role="group" aria-label="CV-01 y CV-02, transferencia de cajas con sensores B2 y B3 y dos motores" tabindex="0">
+  ${definitions}<defs>${packageDef}</defs><rect x="-200" y="-200" width="1860" height="1120" fill="url(#fp-floor)"/><rect x="10" y="130" width="1440" height="570" fill="url(#fp-grid)"/><path d="M25 665H1440" stroke="#a3b8c8" opacity=".45" stroke-width="2"/>
+  ${text(75,107,'01 / CONTROL','station-id')}${text(350,175,'02 / TRANSPORTE','station-id')}${text(900,175,'03 / RECEPCIÓN','station-id')}
+  <ellipse cx="198" cy="663" rx="150" ry="19" fill="#1c354c17"/><path d="M75 228l25-25h204l-25 25" fill="#7791a6" stroke="#526f86"/><path d="M279 228l25-25v397l-25 26" fill="#2b485e" stroke="#52718a"/><rect x="75" y="228" width="204" height="398" rx="7" fill="url(#fp-cabinet)" stroke="#58758d" stroke-width="2"/><rect x="86" y="240" width="182" height="369" rx="4" fill="#cbd7df" stroke="#9aafbf"/>
+  <rect x="97" y="259" width="161" height="27" rx="3" fill="#1e4059"/>${text(110,279,'CONTROL / PLC','cabinet-title')}
+  <path d="M101 300h151 M101 405h151 M101 499h151 M101 583h151" stroke="#a3b7c5" stroke-width="7"/>
+  ${item('PLC','PLC de transferencia',`<rect x="101" y="309" width="151" height="86" rx="4" fill="#2d536d" stroke="#608198"/><rect x="108" y="315" width="41" height="74" rx="2" fill="#17394f"/><text x="113" y="336" class="cabinet-title">CPU</text><circle cx="139" cy="320" r="4" fill="#4ab58b"/><text x="113" y="378" class="cabinet-title">RUN</text><g class="plc-io">${[['b2input','I0.3'],['b3input','I0.4'],['q1','Q0.0'],['q2','Q0.1']].map(([key,label],n)=>`<circle data-led="${key}" cx="157" cy="${323+n*19}" r="4"/><text data-label="${key}" x="166" y="${327+n*19}">${label} · 0</text>`).join('')}</g><path d="M231 315v74m7-74v74m7-74v74" stroke="#51758e" stroke-width="2"/>`,96,305,161,96)}
+  ${devices.map(([id,label],n)=>unit(id,label,n)).join('')}
+  ${item('W2','W2 · señal B2',`<rect x="104" y="586" width="147" height="19" rx="2" fill="#49677c"/><text x="111" y="600" class="cabinet-title">W2 / CAMPO</text>`,99,581,157,28)}
+  <rect x="281" y="380" width="7" height="54" rx="3" fill="#a4b8c6"/><path d="M97 626v22h35v-22 M227 626v22h35v-22" fill="#496a82"/>${text(94,683,'ARMARIO DE CONTROL','zone-caption')}
+  <path d="M305 373H320V633H1240V532 M320 373V231H844" fill="none" stroke="#a8bdca" stroke-width="9"/><path d="M305 373H320V633H1240V532 M320 373V231H844" fill="none" stroke="#65879c" stroke-dasharray="6 5" stroke-width="2.5"/>
+  ${belt('CV-01',350,530).replace('data-component="CV-01"','data-belt="1" data-component="CV-01"')}${belt('CV-02',900,520).replace('data-component="CV-02"','data-belt="2" data-component="CV-02"')}
+  <path d="M880 347h20v48h-20" fill="#a5b8c5" stroke="#7c95a6"/>${motor('M1',658)}${motor('M2',1198)}
+  <circle data-led="M1" cx="810" cy="471" r="6" fill="#637386" stroke="#e2ecf2" stroke-width="2"/><circle data-led="M2" cx="1350" cy="471" r="6" fill="#637386" stroke="#e2ecf2" stroke-width="2"/>
+  <path d="M366 217H1410m-16-9 16 9-16 9" stroke="#6b8ea2" stroke-width="2" stroke-dasharray="7 7" fill="none"/>${text(742,201,'SENTIDO DE TRANSFERENCIA','zone-caption')}
+  <rect data-crate x="355" y="249" width="70" height="68" fill="url(#fp-package-n1)"/>
+  ${sensor('B2',839,238)}${sensor('B3',1179,238)}
+  ${text(866,236,'I0.3','zone-caption')}${text(1220,236,'I0.4','zone-caption')}
+  <rect x="350" y="682" width="1070" height="29" rx="5" fill="#f3f7f9" stroke="#a9bfce"/><text data-status x="885" y="702" text-anchor="middle" class="plant-status">INSTALACIÓN PREPARADA</text>
+  </svg>`.replaceAll('fp-','n'+level+'-');
+ }
+   return {width:W,height:H,catalog,svg,motorStation,sensorStation:()=>motorStation(2),transferStation,transferPosition,transferWidth,transferHeight};
 })();
