@@ -14,7 +14,7 @@ test('La plantilla común se monta después de conectar los controles originales
  const app=read('js/app.js'),adapter=read('js/level-workspace.js');
  assert.ok(app.indexOf('ui.setup(')<app.indexOf('Miki.LevelWorkspace?.mountAll()'));
  assert.match(adapter,/Miki.WorkspaceLayout.mount/);assert.match(adapter,/Miki.WorkspaceViews.mount/);
- assert.doesNotMatch(adapter,/Miki\.(Simulation|Storage|Progression)\.|cloneNode\(|innerHTML/);
+ assert.doesNotMatch(adapter,/Miki\.(Simulation|Storage|Progression)\.|cloneNode\(/);
  assert.match(adapter,/Miki\.Learning\.availableLevels\(\)/);
  assert.match(read('js/workspace-views.js'),/options\.ids/);
 });

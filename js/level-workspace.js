@@ -7,13 +7,35 @@ Miki.LevelWorkspace=(()=>{
     const root=$('level'+level+'Content'),i=Miki.UI.ids[level];
     const diagnostic=root.querySelector('.diagnostic-card'),rail=diagnostic.querySelector('.tabs');
     const host=root.querySelector('.plantHost'),plant=host.closest('.card'),brief=root.querySelector('aside.stack');
-    const controls=plant.querySelector('.ctrl'),workflow=$('workflow'+level),phases=root.querySelector('.incident-phases');
+    const controls=level===5?$('sortingStartBtn').closest('.ctrl'):plant.querySelector('.ctrl'),workflow=$('workflow'+level),phases=root.querySelector('.incident-phases');
     const session=root.querySelector('.caseGuide'),navigation=el('section','lab-level-controls');
     const inspector=el('div','lab-level-inspector');
     const plantInspector=host.querySelector('.plant-inspect-controls'),plantInfo=host.querySelector('.plant-component-info');
     for(const node of [plantInspector,plantInfo,root.querySelector('.sorting-component-details')])if(node)inspector.append(node);
-    const status= $('operatingState'+level);
+    // Only the sorting cases receive the full, shared factory model.
     const machineFlags=plant.querySelector('.transfer-sequence');
+    const note=controls.nextElementSibling?.matches('p.note')?controls.nextElementSibling:plant.querySelector('.pad > p.note');
+    let explorer=null;
+    if(level===5){
+      const factory=el('section','factory-main');
+      factory.setAttribute('aria-label','Fábrica de clasificación');
+      factory.innerHTML=Miki.FactoryWorkbench.scene;
+      host.querySelector('.plant').hidden=true;
+      const oldInfo=el('details','lab-sorting-relations');
+      oldInfo.append(el('summary','','Conexiones y señales'),...inspector.children);
+      const context=el('div','factory-workbench-inspector');
+      context.innerHTML=Miki.FactoryWorkbench.inspector;
+      inspector.append(context,oldInfo);
+      plant.prepend(factory);
+      plant.classList.add('lab-sorting-factory');navigation.classList.add('lab-sorting-controls');
+      const technical=el('details','lab-sorting-status');
+      technical.append(el('summary','','Indicadores adicionales'));
+      const pad=plant.querySelector('.pad');
+      // Keep every original live indicator accessible; only the old drawing is hidden.
+      technical.append(host,$('operatingState5'),pad);
+      inspector.append(technical);
+    }
+    const status= $('operatingState'+level);
     if(machineFlags)navigation.append(machineFlags);
     navigation.prepend(controls);navigation.append(session);
     plant.classList.add('lab-level-plant');rail.classList.add('lab-level-rail');
@@ -32,25 +54,27 @@ Miki.LevelWorkspace=(()=>{
     });
     layout.phaseButtons[3].lastChild.textContent='Verificar / completar';
     layout.shell.classList.add('lab-level-station');
-    plant.querySelector('.plant').addEventListener('click',e=>{if(e.target.closest('[data-component]'))layout.revealComponent(true)});
-    plant.querySelector('.plant').addEventListener('keydown',e=>{if(['Enter',' '].includes(e.key)&&e.target.closest('[data-component]'))layout.revealComponent(true)});
+    host.querySelector('.plant').addEventListener('click',e=>{if(e.target.closest('[data-component]'))layout.revealComponent(true)});
+    host.querySelector('.plant').addEventListener('keydown',e=>{if(['Enter',' '].includes(e.key)&&e.target.closest('[data-component]'))layout.revealComponent(true)});
     const views=Miki.WorkspaceViews.mount(layout,{ids:config,level});layout.connectViews(views);
+    if(level===5)explorer=Miki.FactoryExplorer.mount({exercise:true,initialView:'general',onSelect(id){
+      Miki.SortingUI.relate(root,id);layout.revealComponent(true);
+    }});
     const tabLabels={[i.scheme]:'Eléctrico',[i.plc]:'PLC',[i.logTab]:'Registro',[i.diagnose]:'Diagnóstico',[i.grafcet]:'GRAFCET',[config.pneumatic]:'Neumático'};
     for(const b of rail.querySelectorAll('['+i.attr+']'))b.textContent=tabLabels[b.getAttribute(i.attr)]||b.textContent;
     const guide=el('details','lab-level-guide');guide.append(el('summary','','Guía del ejercicio'));
-    const note=plant.querySelector('.ctrl + p.note')||plant.querySelector('.pad > p.note');
     if(note)guide.append(note);
     const objective=el('p','',Miki.levels[level].objective);guide.append(objective);
     brief.append(guide);
     // Empty structural containers left by the old layout have no visual role.
     for(const node of root.children)if(node!==layout.shell)node.classList.add('lab-level-unused');
-    mounted.set(level,{layout,views,workflow,i,status});
+    mounted.set(level,{layout,views,workflow,i,status,explorer,root});
   }
   function mountAll(){if(mounted.size)return;for(const level of Miki.Learning.availableLevels())mount(level);document.body.classList.add('lab-common-workspace');const detail=el('details','lab-level-career');detail.append(el('summary','','Carrera, progreso e historial'));const nav=document.querySelector('.courseNav');nav.before(detail);detail.append(nav,document.querySelector('.career'),document.querySelector('.learningMode'));const heading=document.querySelector('.title'),header=document.querySelector('.masthead');header.append(heading);detail.append(header.querySelector('.topmeta'),$('stageLead'),$('stageHelp'));}
   function activate(level){for(const [n,v] of mounted)if(n!==level)v.views.close();const v=mounted.get(level);if(v)requestAnimationFrame(()=>v.views.setTool(v.activeTool||v.i.scheme))}
   function showTool(level,name){const v=mounted.get(level);if(!v)return;v.activeTool=name;v.views.setTool(name);if(v.last)render(...v.last)}
   function render(s,snapshot){
-    const v=mounted.get(s.level);if(!v)return;v.last=[s,snapshot];v.views.setState(snapshot);
+    const v=mounted.get(s.level);if(!v)return;v.last=[s,snapshot];v.views.setState(snapshot);if(v.explorer){v.explorer.render(snapshot);const id=v.root.dataset.selectedComponent;if(id)v.explorer.select(id,false);}
     const position=$('casePosition'+s.level);if(position.firstChild)position.firstChild.textContent='Caso '+(Miki.Learning.faults(s.level).indexOf(s.fault)+1)+' de 3';
     const prepared=Miki.Intervention.state(s).entered;
     const phase=s.done||s.repaired?3:prepared?2:s.diagnosed||v.activeTool===v.i.diagnose?1:0;
