@@ -25,7 +25,7 @@ test('Los tres casos del nivel 5 conservan su identidad y tienen una sola ruta p
   }
 });
 test('Los enlaces antiguos y entradas no válidas tienen valores seguros',()=>{
-  assert.deepEqual(N.parse('',false),{mode:'career',level:1,caseNumber:3,history:false});
+  assert.deepEqual(N.parse('',false),{mode:'career',level:1,caseNumber:1,history:false});
   assert.equal(N.parse('',true).mode,'practice');
   assert.equal(N.parse('?modo=carrera',true).mode,'career');
   assert.equal(N.parse('?nivel=99&caso=9',false).level,1);

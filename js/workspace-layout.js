@@ -16,7 +16,7 @@ Miki.WorkspaceLayout = (() => {
     const summary = document.createElement('summary');
     summary.textContent = 'Inspeccionar componentes';
     componentDetails.append(summary, inspector);
-    const phases = progress.querySelector(':scope > ol');
+    const phases = progress.matches('ol') ? progress : progress.querySelector(':scope > ol');
     const phaseButtons = [...phases.children].map((item, index) => {
       const button = document.createElement('button');
       button.type = 'button';
@@ -38,6 +38,7 @@ Miki.WorkspaceLayout = (() => {
     root.classList.add('lab-station-ready');
     // Measure the real header height (navigation can wrap on smaller screens).
     function size() {
+      if (!shell.getClientRects().length) return;
       shell.style.setProperty('--station-top', Math.round(shell.getBoundingClientRect().top + window.scrollY) + 'px');
     }
     window.addEventListener('resize', size);

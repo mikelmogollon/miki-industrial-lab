@@ -20,6 +20,8 @@ class Node {
   prepend(node){node.remove();node.parent=this;this.children.unshift(node)}
   replaceChildren(...nodes){this.text='';for(const node of [...this.children])node.remove();this.append(...nodes)}
   querySelector(selector){assert.equal(selector,':scope > ol');return this.children.find(n=>n.tag==='ol')}
+  matches(selector){return selector===this.tag}
+  getClientRects(){return [this.getBoundingClientRect()]}
   getBoundingClientRect(){return {top:50}}
   scrollIntoView(){this.scrolled=true}
 }
@@ -51,9 +53,10 @@ test('Las cuatro fases ofrecen accesos reales y el inspector comparte los compon
   layout.revealComponent(true);assert.equal(layout.componentDetails.open,true);assert.equal(layout.componentDetails.scrolled,true);
   layout.revealPlant();layout.revealTools();assert.equal(input.plant.scrolled,true);assert.equal(layout.toolArea.scrolled,true);
 });
-test('Solo el piloto carga la plantilla; cambiar de herramienta nunca oculta la planta ni desplaza el parte',()=>{
-  for(const file of ['index.html','ejercicios.html','ciclo-normal.html'])assert.doesNotMatch(read(file),/workspace-layout\.(?:css|js)/);
+test('Los ejercicios y el piloto cargan la plantilla; cambiar de herramienta nunca oculta la planta ni desplaza el parte',()=>{
+  for(const file of ['index.html','ciclo-normal.html'])assert.doesNotMatch(read(file),/workspace-layout\.(?:css|js)/);
   assert.match(read('piloto.html'),/css\/workspace-layout\.css/);assert.match(read('piloto.html'),/js\/workspace-layout\.js/);
+  assert.match(read('ejercicios.html'),/js\/workspace-layout\.js/);
   const pilot=read('js/pilot.js');
   assert.match(pilot,/function showTool\(name\)\s*\{\s*plant\.hidden=false/);
   assert.doesNotMatch(pilot,/toolRail\.append\(brief\)|inspector\.prepend\(brief\)/);

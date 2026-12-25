@@ -9,6 +9,7 @@ test('Una sola fábrica, referencias únicas y estados no disponibles explícito
 test('Zoom uniforme, ancla conservada y límites de navegación',()=>{const c=C.create();c.fit([300,150,900,500]);const old=c.rect;c.zoom(2,750,400);assert.equal(c.rect.w/c.rect.h,old.w/old.h);assert.equal((750-c.rect.x)/c.rect.w,(750-old.x)/old.w);assert.equal((400-c.rect.y)/c.rect.h,(400-old.y)/old.h);c.pan(1e6,-1e6);assert.ok(c.rect.x<=1980-c.rect.w+90);assert.equal(c.rect.y,-90);const before=JSON.stringify(c.rect);assert.equal(c.fit([0,0,0,0]),false);assert.equal(JSON.stringify(c.rect),before);});
 test('Los ejercicios conservan el HTML original salvo la navegación y versión; todas las páginas tienen sus recursos',()=>{
  const original=fs.readFileSync(path.join(root,'ejercicios.html'),'utf8').replace(/\r\n/g,'\n')
+  .split('\n').filter(line=>!(/(?:css|js)\/(?:workspace-layout|workspace-views|level-workspace)\.(?:css|js)"/.test(line))).join('\n')
   .replace('<link rel="stylesheet" href="css/navigation.css">\n','')
   .replace('<script src="js/navigation.js"></script>\n','')
   .replace('Simulador de diagnóstico v0.8.0','Simulador de diagnóstico v0.6.0')

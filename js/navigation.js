@@ -10,14 +10,14 @@ globalThis.MikiNavigation=(()=>{
     const requested=Number(params.get('nivel'));
     const level=pilot?5:Number.isInteger(requested)&&requested>=1&&requested<=5?requested:1;
     const c=Number(params.get('caso'));
-    const number=pilot?3:level===5&&[1,2,3].includes(c)?c:3;
+    const number=pilot?3:[1,2,3].includes(c)?c:level===5?3:1;
     return {mode,level,caseNumber:number,history:params.get('historial')==='1'};
   }
-  function route(level,mode,number=3){
+  function route(level,mode,number=level===5?3:1){
     const query=new URLSearchParams({modo:modeParam(mode)});
     if(level===5&&number===3)return 'piloto.html?'+query;
     query.set('nivel',String(level));
-    if(level===5)query.set('caso',String(number));
+    if(level===5||number!==1)query.set('caso',String(number));
     return 'ejercicios.html?'+query;
   }
   function historyRoute(mode){return route(1,mode)+'&historial=1'}
@@ -47,9 +47,9 @@ globalThis.MikiNavigation=(()=>{
     });
     main.append(modes);nav.append(main);
     const cases=document.createElement('div');cases.className='lab-nav-cases';
-    const label=document.createElement('strong');label.textContent='Nivel 5 · Casos';cases.append(label);
+    const label=document.createElement('strong');label.textContent='Casos';cases.append(label);
     const caseLinks=sortingCases.map((_,i)=>{
-      const n=i+1,a=link('Caso '+n,route(5,mode,n),onCase?()=>onCase(n):null);
+      const n=i+1,a=link('Caso '+n,route(level||1,mode,n),onCase?()=>onCase(n):null);
       cases.append(a);return a;
     });
     nav.append(cases);
@@ -62,7 +62,7 @@ globalThis.MikiNavigation=(()=>{
       current(factory,!level);
       levelLinks.forEach((a,i)=>{
         const l=i+1,result=access?.(l),p=progress?.(l);
-        a.href=route(l,mode,l===level&&l===5?number:3);
+        a.href=route(l,mode,l===level?number:undefined);
         current(a,l===level);
         a.classList.toggle('lab-locked',result?.unlocked===false);
         a.title=result?.reason||titles[i];
@@ -72,8 +72,8 @@ globalThis.MikiNavigation=(()=>{
         const m=i===0?'practice':'career';
         a.href=route(level||1,m,number);current(a,m===mode&&level!==0);
       });
-      cases.hidden=level!==5||access?.(5)?.unlocked===false;
-      caseLinks.forEach((a,i)=>{a.href=route(5,mode,i+1);current(a,i+1===number)});
+      cases.hidden=!level||access?.(level)?.unlocked===false;label.textContent='Nivel '+level+' · Casos';
+      caseLinks.forEach((a,i)=>{a.href=route(level||1,mode,i+1);current(a,i+1===number)});
       if(history)history.href=historyRoute(mode);
     }
     update();

@@ -11,9 +11,10 @@
  const loaded=Miki.Storage.load(store),progress=loaded.data,journey=Miki.Learning.session(progress);
  if(entry.mode==='practice')journey.change('practice');
  let nav;
- function navState(){return {mode:journey.mode,level:activeLevel,number:activeLevel===5?routes.caseNumber(states[5].fault):3,access:journey.access,progress:journey.progress}}
+ function caseNumber(l){return Miki.Learning.faults(l).indexOf(states[l].fault)+1}
+ function navState(){return {mode:journey.mode,level:activeLevel,number:caseNumber(activeLevel),access:journey.access,progress:journey.progress}}
  function syncNav(){nav?.update(navState())}
- function syncURL(){try{history.replaceState(null,'',routes.route(activeLevel,journey.mode,activeLevel===5?routes.caseNumber(states[5].fault):3))}catch{}}
+ function syncURL(){try{history.replaceState(null,'',routes.route(activeLevel,journey.mode,caseNumber(activeLevel)))}catch{}}
  const pilotAccess=pilot?journey.access(5):null;
  if(pilot&&!pilotAccess.unlocked){pilot.mount({access:pilotAccess});routes.mount({mode:journey.mode,level:5,access:journey.access,progress:journey.progress});return}
  if(!isolatedPractice)Miki.Learning.rememberAccess(progress);
@@ -39,7 +40,12 @@
   }
   ui.updateJourney(progress,journey);syncNav();
  }
- function next(l){const nextFault=journey.next(l,states[l].fault);if(!nextFault)return;if(l===5){openSortingCase(routes.caseNumber(nextFault));return}reset(l,nextFault)}
+ function next(l){const nextFault=journey.next(l,states[l].fault);if(!nextFault)return;if(l===5){openSortingCase(routes.caseNumber(nextFault));return}reset(l,nextFault);syncURL();syncNav()}
+ function openCase(number){
+  if(activeLevel===5){openSortingCase(number);return}
+  if(!journey.access(activeLevel).unlocked||caseNumber(activeLevel)===number)return;
+  const fault=Miki.Learning.faults(activeLevel)[number-1];if(fault){reset(activeLevel,fault);syncURL();syncNav()}
+ }
  function openSortingCase(number){
   if(!journey.access(5).unlocked){ui.accessMessage(journey.access(5).reason);return}
   if(activeLevel===5&&number===routes.caseNumber(states[5].fault))return;
@@ -139,12 +145,13 @@
   nav=routes.mount(navState());
  }
  else{
+  Miki.LevelWorkspace?.mountAll();
   const requested=journey.access(entry.level);
   if(requested.unlocked)activeLevel=entry.level;
-  for(const l of levels)reset(l,l===5&&activeLevel===5?routes.sortingCases[entry.caseNumber-1]:Miki.Learning.faults(l)[0]);
+  for(const l of levels)reset(l,Miki.Learning.faults(l)[l===activeLevel&&requested.unlocked?entry.caseNumber-1:0]);
   ui.showLevel(activeLevel);
   if(!requested.unlocked)ui.accessMessage(requested.reason);
-  nav=routes.mount({...navState(),onLevel:openLevel,onMode:changeMode,onCase:openSortingCase});
+  nav=routes.mount({...navState(),onLevel:openLevel,onMode:changeMode,onCase:openCase});
   if(journey.mode==='career')save();else refreshProgress();
   if(!requested.unlocked)syncURL();
   if(entry.history)$('archiveOpen').click();

@@ -1,0 +1,136 @@
+/* Adapt only the original level DOM to the common phase 3.1 shell. */
+.lab-common-workspace .wrap{width:calc(100% - 24px);max-width:1840px;padding:12px 0}
+.lab-common-workspace .masthead{padding:9px 16px;border-radius:9px}
+.lab-common-workspace .lab-navigation{border-radius:8px;margin-top:8px}
+.lab-common-workspace .title{margin:10px 0 5px}
+.lab-common-workspace .title h1{font-size:clamp(20px,2vw,27px);margin:3px 0}
+.lab-common-workspace .title p{margin:4px 0;font-size:13px}
+.lab-common-workspace .courseNav{margin:5px 0}
+.lab-common-workspace .learningMode,.lab-common-workspace .career{padding:6px 10px;margin:5px 0}
+.lab-common-workspace .learningMode p,.lab-common-workspace .career p{margin:2px 0;font-size:12px}
+.lab-common-workspace .main.lab-station-ready:not(.hidden){display:block;min-width:0}
+.lab-common-workspace .lab-level-unused{display:none!important}
+.lab-level-station .lab-level-controls{grid-area:controls;display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:8px 10px;background:#fff;border:1px solid var(--lab-line);border-radius:9px}
+.lab-level-station>.lab-level-controls{position:sticky;top:0;z-index:10}
+.lab-level-controls>.ctrl{display:flex;flex-wrap:wrap;gap:5px;margin:0}
+.lab-level-controls .btn,.lab-level-controls select{font-size:12px;min-height:36px;padding:6px 9px;margin:0;border-radius:6px}
+.lab-level-controls .ctrl .btn[id$="StartBtn"],.lab-level-controls #startBtn{background:#17683f;border-color:#17683f;color:#fff}
+.lab-level-controls .ctrl .btn[id$="StopBtn"],.lab-level-controls #stopBtn{background:#fff0ee;border-color:#d6a5a1;color:#9b3030}
+.lab-level-controls .ctrl .btn[id$="RearmBtn"]{background:#fff6e6;color:#85570d;border-color:#ddbd87}
+.lab-level-controls .caseGuide{display:flex;flex:1;align-items:center;justify-content:flex-end;gap:8px;min-width:0;margin:0;padding:0;background:none;border:0}
+.lab-level-controls .caseGuide p{margin:2px 0;font-size:11px}
+.lab-level-controls .caseGuide .ctrl{margin:0;flex-shrink:0}
+.lab-level-controls .transfer-sequence{order:2;width:100%;margin:0;padding:6px 9px;background:#f3f7fa;border:1px solid #d5e0e7;border-radius:6px}
+.lab-level-controls .transfer-sequence p:not(:empty){color:#9b3030;font-weight:700;background:#fff0ee;padding:5px}
+.lab-level-station .lab-level-plant{grid-area:plant;min-width:0;min-height:0;margin:0;padding:7px;display:flex;flex-direction:column;gap:5px;overflow:auto;background:#e8eff4;border:1px solid #b9cddc;border-radius:9px}
+.lab-level-station .lab-station-main>.lab-level-plant{height:var(--lab-plant-height)}
+.lab-level-plant>.cardhead{padding:3px 5px;border:0;flex-shrink:0}
+.lab-level-plant>.cardhead h2{font-size:13px}
+.lab-level-plant>.pad{padding:4px;display:flex;flex-direction:column;flex:1;min-height:0;gap:4px}
+.lab-level-plant .plantHost{min-height:150px;flex:1;display:flex;flex-direction:column;margin:0}
+.lab-level-plant .plant{flex:1;min-height:130px;overflow:hidden;padding:0;background:#131f30}
+.lab-level-plant .plant>svg{display:block;width:100%;height:100%;min-height:130px;max-height:none;min-width:0}
+.lab-level-plant .operatingState{margin:0;padding:5px;font-size:12px}
+.lab-level-plant .transfer-status-grid,.lab-level-plant .statusGrid{margin:0;gap:4px}
+.lab-level-plant .statusItem{padding:4px 6px;font-size:11px}
+.lab-level-plant .statusItem strong{font-size:12px}
+.lab-level-station .lab-station-side>aside{display:flex;flex-direction:column;gap:8px;min-width:0}
+.lab-level-station .lab-station-side .card{margin:0;border-radius:9px}
+.lab-level-station .lab-station-side .cardhead{padding:10px 12px}
+.lab-level-station .lab-station-side .cardhead h2{font-size:16px;color:#14364f}
+.lab-level-station .lab-station-side .pad{padding:10px 12px}
+.lab-level-station .callout{background:#fff4e3;border-left:3px solid #c78d36;color:#704b1c;font-size:13px}
+.lab-level-station .sideKpi{font-size:12px}
+.lab-level-station .step p{font-size:12px}
+.lab-level-inspector{padding:0 10px 10px}
+.lab-level-inspector .plant-inspect-controls{display:block;margin:0}
+.lab-level-inspector .plant-inspect-controls label{display:block}
+.lab-level-inspector select{width:100%;margin:5px 0}
+.lab-level-guide{background:#fff;border:1px solid #cfdee7;padding:9px;border-radius:7px;font-size:12px}
+.lab-level-guide summary{cursor:pointer;font-weight:650}
+.lab-level-rail{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:4px;padding:5px;margin:0;border:0;border-bottom:1px solid var(--lab-line);background:#fff;flex:none}
+.lab-level-rail button{white-space:nowrap;flex-shrink:0;font-size:12px;min-height:34px;padding:6px 10px;border-radius:5px}
+.lab-level-rail button[aria-selected=true]{background:#194e72;color:#fff;border-color:#194e72}
+.lab-level-diagnostic-status{display:flex;padding:5px 9px;font-size:12px}
+.lab-level-diagnostic-status h2{display:none}
+.lab-level-station .diagnostic-card{display:flex;flex-direction:column}
+.lab-level-station .bench.diagnostic-desk{flex:1;height:100%;min-height:0;max-height:none;overflow:hidden;padding:7px;gap:8px;grid-template-columns:minmax(0,1fr) minmax(210px,29%)}
+.lab-level-station .desk-workspace{height:100%;min-height:0;overflow:hidden;order:0}
+.lab-level-station .desk-workspace>.tabview.active{height:100%;min-height:0;max-height:none;overflow:auto}
+.lab-level-station .desk-workspace>.tabview.active:has(.circuit-scroll){overflow:hidden;padding:0!important;gap:6px}
+.lab-level-station .desk-tools{height:100%;overflow:auto;background:#f4f8fa;border:1px solid #d5e0e7;padding:7px;border-radius:6px;order:1}
+.lab-level-station .desk-mobile-nav,.lab-level-station .benchTools{display:none}
+.lab-level-station .lab-scheme-controls .probeToggle{display:flex;flex-wrap:wrap}
+.lab-level-station .lab-scheme-controls .probeToggle button{flex:1;font-size:12px}
+.lab-level-station .lab-scheme-controls .schematic-relations{display:block;padding:5px}
+.lab-level-station .lab-legacy-scheme-note{font-size:12px;grid-column:1/-1}
+.lab-level-station .lab-legacy-scheme-note .note{display:block}
+.lab-level-station .lab-zoom-viewport{overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
+.lab-level-station .lab-zoom-target:is(svg){display:block;min-width:0!important;max-width:none!important;height:auto!important;margin:0 auto}
+.lab-level-station .circuit-scroll,.lab-level-station .pneumatic-scroll,.lab-level-station .grafcet-drawing{border:1px solid #cbd9e3;border-radius:6px;background:#fff}
+.lab-level-station .pneumatic-scroll{height:clamp(250px,40vh,500px);max-height:none}
+.lab-level-station .grafcet-drawing{height:max(300px,calc(var(--lab-tools-height) - 240px));max-height:none;overflow:auto}
+.lab-level-station .grafcet-layout{grid-template-columns:minmax(0,1fr);gap:8px}
+.lab-level-station .grafcet-live{position:static}
+.lab-level-station .lab-focus-content>.lab-level-plant{height:100%;width:100%;min-height:0}
+.lab-level-station .lab-focus-dialog[data-view=diagram] .lab-level-rail,.lab-level-station .lab-focus-dialog[data-view=diagram] .lab-level-diagnostic-status{display:none}
+.lab-level-station .lab-focus-dialog[data-view=diagram] .diagnostic-card{position:relative;overflow:hidden}
+.lab-level-station .lab-focus-dialog[data-view=diagram] .bench{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:6px}
+.lab-level-station .lab-focus-dialog[data-view=diagram][data-details=open]:not([data-kind=grafcet]) .bench{grid-template-columns:minmax(0,1fr) minmax(245px,24%)}
+.lab-level-station .lab-focus-dialog[data-view=diagram] .desk-tools{display:none}
+.lab-level-station .lab-focus-dialog[data-view=diagram][data-details=open]:not([data-kind=grafcet]) .desk-tools{display:flex}
+.lab-level-station .lab-focus-dialog[data-view=diagram] .desk-workspace>.tabview.active{height:100%;min-height:0;overflow:hidden;padding:0!important}
+.lab-level-station .lab-focus-dialog[data-view=diagram] .desk-workspace>.tabview.active:has(.pneumatic-scroll){display:flex;flex-direction:column}
+.lab-level-station .lab-focus-dialog[data-view=diagram] :is(.circuit-scroll,.pneumatic-scroll,.grafcet-drawing){height:100%;min-height:0;max-height:none;flex:1;scrollbar-gutter:auto}
+.lab-level-station .lab-focus-dialog[data-view=diagram] .grafcet-layout{height:100%;min-height:0;display:block}
+.lab-level-station .lab-focus-dialog[data-view=diagram] .grafcet-monitor{height:100%;min-height:0}
+@media(max-width:1049px){
+ .lab-level-station>.lab-level-controls{position:static}
+ .lab-level-station .lab-level-plant{height:var(--lab-plant-height)}
+ .lab-level-station .lab-station-tools{height:var(--lab-tools-height)}
+ .lab-level-station .lab-level-controls .caseGuide{justify-content:flex-start;flex-basis:100%}
+}
+@media(max-width:799px){
+ .lab-level-station .lab-station-tools{overflow:auto}
+ .lab-level-station .diagnostic-card{overflow:auto}
+ .lab-level-station .bench.diagnostic-desk{display:flex;flex-direction:column;overflow:auto;min-height:0;height:auto}
+ .lab-level-station .desk-workspace{height:max(350px,calc(var(--lab-tools-height) - 100px));flex-shrink:0}
+ .lab-level-station .desk-tools{height:auto;overflow:visible}
+ .lab-level-station .lab-focus-dialog[data-view=diagram] .bench{display:grid;height:100%;overflow:hidden}
+ .lab-level-station .lab-focus-dialog[data-view=diagram][data-details=open] .bench{grid-template-columns:minmax(0,1fr)}
+ .lab-level-station .lab-focus-dialog[data-view=diagram] .desk-workspace{height:100%}
+ .lab-level-station .lab-focus-dialog[data-view=diagram] .desk-tools{position:absolute;z-index:3;inset:5px 5px 5px auto;width:min(330px,calc(100% - 10px));height:auto;overflow:auto;box-shadow:0 4px 20px #173b5540}
+ .lab-level-station .lab-focus-dialog .lab-level-controls{max-height:24dvh;overflow:auto}
+ .lab-level-station .lab-level-controls .caseGuide{flex-wrap:wrap}
+ .lab-level-station .lab-level-controls .caseGuide .ctrl{flex-wrap:wrap}
+ .lab-level-station .lab-focus-dialog[data-view=diagram] .grafcet-monitor{grid-template-columns:minmax(0,1fr)}
+}
+@media(min-width:1050px){
+ .lab-level-station .lab-station-main{grid-template-columns:minmax(0,1fr)}
+ .lab-level-station .lab-station-main>.lab-level-plant{grid-area:auto}
+}
+.lab-level-station .lab-station-workflow .incident-phases{display:grid;margin:0;padding:0;gap:7px;grid-template-columns:repeat(4,minmax(0,1fr))}
+.lab-level-station .lab-station-workflow .incident-phases li{padding:0;display:block;background:none;border:0}
+.lab-level-station .lab-station-workflow .incident-phases li::before{display:none!important}
+.lab-level-career{margin:6px 0;background:#f8fafc;border:1px solid #cfdee7;border-radius:7px;padding:5px 10px}
+.lab-level-career>summary{cursor:pointer;color:#36556d;font-weight:650;font-size:12px}
+.lab-level-station .lab-level-plant .statusBox{padding:4px;gap:4px;margin:0}
+.lab-level-station .lab-level-plant .statusBox .statusItem{padding:4px}
+.lab-level-station .lab-level-plant .statusBox .statusItem small{font-size:10px}
+.lab-level-station .lab-level-plant .plantHost{height:auto}
+.lab-level-station .lab-level-plant .plant{height:100%;min-height:130px}
+.lab-level-station.lab-views-ready{--lab-plant-height:clamp(395px,48dvh,480px)}
+.lab-level-station .lab-zoom-target:is(svg){margin-inline:auto!important}
+.lab-level-station .lab-level-plant .plantHost{min-height:220px}
+.lab-level-station .lab-focus-dialog .lab-level-plant .plantHost{min-height:150px}
+.lab-level-station .lab-level-plant .plant{min-height:210px}
+.lab-level-station .lab-focus-dialog .lab-level-plant .plant{min-height:130px}
+@media(max-width:799px){.lab-level-station.lab-views-ready{--lab-plant-height:clamp(330px,49dvh,430px)}.lab-level-station .lab-level-plant .plantHost{min-height:170px}.lab-level-station .lab-level-plant .plant{min-height:160px}}
+.lab-common-workspace .masthead .title{margin:0 0 0 auto;align-self:center;gap:4px;color:#fff;text-align:right}
+.lab-common-workspace .masthead .title h1{color:#fff;font-size:clamp(17px,1.7vw,23px);line-height:1.15;margin:2px 0}
+.lab-common-workspace .masthead .title .eyebrow{color:#c6d9e7;letter-spacing:.08em;font-size:10px}
+.lab-level-career .topmeta{justify-content:flex-start;margin:5px 0}
+.lab-level-career .chip{color:#34546a;border-color:#cfdee7;padding:4px 8px}
+.lab-level-career #stageLead,.lab-level-career #stageHelp{font-size:12px;margin:5px 0;color:#34546a}
+.lab-level-controls .caseGuide>div:first-child>p:not(.learningCaseProgress){font-size:10px}
+@media(max-width:620px){.lab-common-workspace .masthead{flex-wrap:wrap;gap:5px}.lab-common-workspace .masthead .title{margin:0;text-align:left;width:100%}}

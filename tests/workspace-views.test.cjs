@@ -30,9 +30,10 @@ test('El zoom conserva la posición relativa de lectura y limita el desplazamien
   view.scrollWidth=200;view.scrollHeight=400;restoreAnchor(view,anchor);
   assert.equal(view.scrollLeft,0);assert.equal(view.scrollTop,0);
 });
-test('La revisión visual se carga únicamente en el piloto y no contiene llamadas de mutación del simulador',()=>{
+test('La revisión visual se carga en los ejercicios y el piloto y no contiene llamadas de mutación del simulador',()=>{
   const pilot=read('piloto.html');assert.match(pilot,/css\/workspace-views\.css/);assert.match(pilot,/js\/workspace-views\.js/);
-  for(const file of ['index.html','ejercicios.html','ciclo-normal.html'])assert.doesNotMatch(read(file),/workspace-views\.(css|js)/);
+  for(const file of ['index.html','ciclo-normal.html'])assert.doesNotMatch(read(file),/workspace-views\.(css|js)/);
+  assert.match(read('ejercicios.html'),/workspace-views\.js/);
   const module=read('js/workspace-views.js');
   assert.doesNotMatch(module,/Miki\.(Simulation|SortingIntervention|Progression|Storage)|localStorage|sessionStorage/);
   assert.match(module,/dialog\.showModal\(\)/);assert.match(module,/anchor\.replaceWith\(node\)/);

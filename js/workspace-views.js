@@ -18,7 +18,12 @@ Miki.WorkspaceViews = (() => {
     view.scrollLeft=clamp(anchor.x*view.scrollWidth-view.clientWidth/2,0,Math.max(0,view.scrollWidth-view.clientWidth));
     view.scrollTop=clamp(anchor.y*view.scrollHeight-view.clientHeight/2,0,Math.max(0,view.scrollHeight-view.clientHeight));
   }
-  function mount(layout) {
+  function mount(layout, options={}) {
+    const ids=options.ids||{scheme:'sortingScheme',pneumatic:'sortingPneumatic',grafcet:'sortingGrafcet',plc:'sortingPlc',logTab:'sortingHistory',diagnose:'sortingDiagnose'};
+    const names=Object.fromEntries([[ids.scheme,'Eléctrico'],[ids.pneumatic,'Neumático'],[ids.grafcet,'GRAFCET'],[ids.plc,'PLC'],[ids.logTab,'Registro'],[ids.diagnose,'Diagnóstico y procedimiento']].filter(([id])=>id));
+    const diagramNames=Object.fromEntries([[ids.scheme,'Esquema eléctrico'],[ids.pneumatic,'Esquema neumático'],[ids.grafcet,'GRAFCET']].filter(([id])=>id));
+    const diagramTools={[ids.scheme]:'Multímetro y procedimiento',[ids.pneumatic]:'Manómetro y componentes',[ids.grafcet]:'Estado, TON y detalle'};
+    const legacyMode=Boolean(options.ids);
     const {shell,main,navigation,plant,rail,toolArea,diagnostic,side,footer}=layout;
     shell.classList.add('lab-views-ready');
     const byId=id=>document.getElementById(id);
@@ -29,7 +34,7 @@ Miki.WorkspaceViews = (() => {
     const plantOpen=button('⛶ Ampliar fábrica',()=>open('plant'));
     plantOpen.setAttribute('aria-haspopup','dialog');
     title.append(el('h2','', 'Fábrica interactiva'),state,plantOpen);
-    plant.querySelector('.factory-main').prepend(title);
+    (plant.querySelector('.factory-main')||plant).prepend(title);
 
     const toolbar=el('div','lab-tool-toolbar');toolbar.setAttribute('role','group');toolbar.setAttribute('aria-label','Visualización de la herramienta');
     const toolName=el('strong','lab-tool-name','Eléctrico');
@@ -46,9 +51,9 @@ Miki.WorkspaceViews = (() => {
     toolbar.append(toolName,zoomGroup,toolOpen,diagramOpen);rail.after(toolbar);
     // Keep the existing electrical controls for the other levels. In this pilot
     // the shared toolbar replaces the old zoom/expand controls, not the probes.
-    const legacy=byId('sortingScheme').querySelector('.desk-zoom');if(legacy)legacy.hidden=true;
-    const oldExpand=byId('sortingScheme').querySelector('.benchTools > button[aria-expanded]');if(oldExpand)oldExpand.hidden=true;
-    const scheme=byId('sortingScheme');
+    const legacy=byId(ids.scheme).querySelector('.desk-zoom');if(legacy)legacy.hidden=true;
+    const oldExpand=byId(ids.scheme).querySelector('.benchTools > button[aria-expanded]');if(oldExpand)oldExpand.hidden=true;
+    const scheme=byId(ids.scheme);
     const schemeControls=el('div','lab-scheme-controls');
     const how=scheme.querySelector('.installation-how'),relations=scheme.querySelector('.schematic-relations');
     const probes=scheme.querySelector('.probeToggle'),zones=scheme.querySelector('.desk-zones');
@@ -56,6 +61,7 @@ Miki.WorkspaceViews = (() => {
     for(const node of [probes,zones,how,relations])if(node)schemeControls.append(node);
     // The existing explanatory note is still available, in the contextual help.
     const note=scheme.querySelector(':scope > .note');if(how&&note)how.append(note);
+    if(legacyMode&&note&&!how){const detail=el('details','lab-legacy-scheme-note');detail.append(el('summary','','Notas del esquema'),note);schemeControls.append(detail);}
     const locationNote=scheme.querySelector('.desk-location-note');if(locationNote)schemeControls.after(locationNote);
 
     function handle(name,after,target) {
@@ -78,9 +84,11 @@ Miki.WorkspaceViews = (() => {
     // Each panel has its own handle; increasing one never squeezes the other.
     measures.push(handle('plant',plant,plant),handle('tools',toolArea,toolArea));
 
-    const views=new Map();let activeName='sortingScheme',frame=0;
+    const views=new Map();let activeName=ids.scheme,frame=0;
     function surface(name,selector,contentSelector,kind='diagram') {
-      const panel=byId(name),viewport=selector?panel.querySelector(selector):panel;
+      if(!name)return;
+      const panel=byId(name);if(!panel)return;
+      const viewport=selector?panel.querySelector(selector):panel;
       if(!viewport)return;
       let content;
       if(kind==='monitor'){
@@ -93,10 +101,10 @@ Miki.WorkspaceViews = (() => {
       const view={viewport,content,kind,ratio,mode:'manual',percent:100,effective:100,moving:false};views.set(name,view);
       if(kind==='diagram')mountPan(view);
     }
-    surface('sortingScheme','.circuit-scroll','svg');
-    surface('sortingPneumatic','.pneumatic-scroll','svg');
-    surface('sortingGrafcet','.grafcet-drawing','svg');
-    surface('sortingPlc',null,null,'monitor');
+    surface(ids.scheme,'.circuit-scroll','svg');
+    surface(ids.pneumatic,'.pneumatic-scroll','svg');
+    surface(ids.grafcet,'.grafcet-drawing','svg');
+    surface(ids.plc,null,null,'monitor');
     function mountPan(view){
       const target=view.viewport;let drag=null;
       target.addEventListener('pointerdown',e=>{if(!view.moving||e.button!==0)return;e.preventDefault();e.stopPropagation();drag={id:e.pointerId,x:e.clientX,y:e.clientY,left:target.scrollLeft,top:target.scrollTop};target.setPointerCapture(e.pointerId);target.classList.add('is-dragging')},true);
@@ -139,8 +147,8 @@ Miki.WorkspaceViews = (() => {
 
     // A native modal occupies the viewport and hosts the ORIGINAL nodes. The
     // browser handles focus containment and Escape. Restore their exact positions.
-    const dialog=el('dialog','lab-focus-dialog');dialog.setAttribute('aria-labelledby','labFocusTitle');
-    const focusHeader=el('header','lab-focus-header'),focusTitle=el('h2','','Vista ampliada');focusTitle.id='labFocusTitle';
+    const dialog=el('dialog','lab-focus-dialog');dialog.setAttribute('aria-labelledby',options.level?'labFocusTitle'+options.level:'labFocusTitle');
+    const focusHeader=el('header','lab-focus-header'),focusTitle=el('h2','','Vista ampliada');focusTitle.id=options.level?'labFocusTitle'+options.level:'labFocusTitle';
     const focusState=el('span','lab-machine-state','Estación preparada');focusState.hidden=true;
     const showSideButton=button('Mostrar incidencia',()=>showSide(dialog.dataset.side!=='open'));
     const showDiagramTools=button('Mostrar instrumentos',()=>diagramDetails(dialog.dataset.details!=='open'));
@@ -163,10 +171,10 @@ Miki.WorkspaceViews = (() => {
       diagramSession={name:activeName,mode:view.mode,percent:view.percent,moving:view.moving,anchor:scrollAnchor(view.viewport)};
       view.mode='fit';view.percent=100;view.moving=false;view.viewport.classList.remove('lab-pan');
       // Reuse the live diagram in its own panel: no clone, no new simulation.
-      if(activeName==='sortingScheme'){
+      if(activeName===ids.scheme){
         diagramAside=el('div','lab-diagram-extra');toolArea.querySelector('.desk-tools').append(diagramAside);
         for(const node of [how,relations,locationNote])if(node)move(node,diagramAside);
-      }else if(activeName==='sortingPneumatic'){
+      }else if(activeName===ids.pneumatic){
         diagramAside=el('div','lab-diagram-extra');toolArea.querySelector('.desk-tools').append(diagramAside);
         for(const node of [...panel.children])if(node!==view.viewport)move(node,diagramAside);
       }else{
@@ -189,7 +197,7 @@ Miki.WorkspaceViews = (() => {
     function configure(target){
       restoreNodes();finishDiagram();
       if(target==='diagram'&&!diagramNames[activeName])target='tools';
-      dialog.dataset.view=target;dialog.dataset.diagram=activeName;
+      dialog.dataset.view=target;dialog.dataset.diagram=activeName;dialog.dataset.kind=activeName===ids.grafcet?'grafcet':activeName===ids.pneumatic?'pneumatic':'electrical';
       focusTitle.textContent=target==='plant'?'Fábrica interactiva':target==='diagram'?diagramNames[activeName]:names[activeName]||'Herramienta';
       focusState.hidden=showDiagramTools.hidden=target!=='diagram';showSideButton.hidden=target==='diagram';
       if(target==='diagram'){
@@ -210,7 +218,7 @@ Miki.WorkspaceViews = (() => {
     const sync=()=>{if(!dialog.open){measures.forEach(fn=>fn());shell.style.setProperty('--lab-controls-height',navigation.getBoundingClientRect().height+'px')}scheduleZoom()};
     if(typeof ResizeObserver==='function'){const observer=new ResizeObserver(sync);for(const view of views.values())observer.observe(view.viewport);observer.observe(navigation)}
     window.addEventListener('resize',sync);
-    function setState(v){const next=v.alarm?'alarm':v.ticking?'running':'idle';if(state.dataset.state!==next){for(const node of [state,focusState]){node.dataset.state=next;node.textContent=next==='alarm'?'Alarma activa':next==='running'?'Ciclo en marcha':'Estación detenida'}}focusState.title=v.alarm||''}
+    function setState(v){const next=v.alarm?'alarm':(v.ticking||(legacyMode&&(v.motor||v.motor1||v.motor2)))?'running':'idle';if(state.dataset.state!==next){for(const node of [state,focusState]){node.dataset.state=next;node.textContent=next==='alarm'?'Alarma activa':next==='running'?'Ciclo en marcha':'Estación detenida'}}focusState.title=v.alarm||''}
     setTool(activeName);
     return {setTool,setState,open,close,reveal(target){if(!dialog.open)return false;open(target);return true},showComponent(){if(dialog.open&&dialog.dataset.view==='plant')showSide(true)}};
   }

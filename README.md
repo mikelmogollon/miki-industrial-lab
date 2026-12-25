@@ -66,3 +66,6 @@ En el piloto, abre **Conoce la instalación** desde la cabecera. Puedes consulta
 
 
 [Revisión final del piloto](docs/revision-final-2b.md)
+
+### v0.8.0 — Fase 4: puesto de diagnóstico común
+La plantilla de fase 3.1 se reutiliza en los quince casos. Acceso por número de caso, planos ampliables y herramientas propias de cada estación. Consulta [informe y pruebas de fase 4](docs/informe-fase4.md). La rama de desarrollo es independiente de la web pública.
