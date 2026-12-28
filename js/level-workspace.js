@@ -3,6 +3,9 @@
 Miki.LevelWorkspace=(()=>{
   const mounted=new Map(), $=id=>document.getElementById(id);
   const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text)n.textContent=text;return n};
+  function repairTarget(s){return s.level===1&&Miki.Intervention.canRepair(s)?({
+    stop:'S0',fuse:'F2',coil:'K1'
+  })[s.fault]||null:null}
   function mount(level){
     const root=$('level'+level+'Content'),i=Miki.UI.ids[level];
     const diagnostic=root.querySelector('.diagnostic-card'),rail=diagnostic.querySelector('.tabs');
@@ -61,16 +64,38 @@ Miki.LevelWorkspace=(()=>{
     if(level===1){
       const shell=layout.shell; shell.classList.add('n1-immersive');
       const toggle=(label,fn)=>{const b=el('button','btn n1-dock-toggle',label);b.type='button';b.onclick=fn;return b};
-      const toolToggle=toggle('Mostrar herramientas',()=>setTools(!shell.classList.contains('n1-tools-open')));
+      const plantToggle=toggle('Vista de instalación',()=>setTools(false,true));
+      const toolToggle=toggle('Vista de diagnóstico',()=>setTools(true,true));
       const sideToggle=toggle('Ocultar incidencia',()=>setSide(!shell.classList.contains('n1-side-open')));
-      function setTools(on){shell.classList.toggle('n1-tools-open',on);toolToggle.textContent=on?'Ocultar herramientas':'Mostrar herramientas';toolToggle.setAttribute('aria-expanded',String(on))}
-      function setSide(on){shell.classList.toggle('n1-side-open',on);sideToggle.textContent=on?'Ocultar incidencia':'Mostrar incidencia';sideToggle.setAttribute('aria-expanded',String(on))}
-      setTools(false);setSide(matchMedia('(min-width:1050px)').matches);
-      const dock=el('div','n1-dock-controls');dock.append(sideToggle,toolToggle);navigation.append(dock);
-      rail.addEventListener('click',e=>{if(e.target.closest('button'))setTools(true)});
+      const sides={plant:matchMedia('(min-width:1050px)').matches,tools:false},heights={plant:{},tools:{}};
+      let mode='plant';
+      function setSide(on){sides[mode]=on;shell.classList.toggle('n1-side-open',on);sideToggle.textContent=on?'Ocultar incidencia':'Mostrar incidencia';sideToggle.setAttribute('aria-expanded',String(on))}
+      function setTools(on,scroll=false){
+        const next=on?'tools':'plant';
+        if(next!==mode){
+          for(const key of ['plant','tools']){const prop='--lab-'+key+'-height';heights[mode][prop]=shell.style.getPropertyValue(prop);if(heights[next][prop])shell.style.setProperty(prop,heights[next][prop]);else shell.style.removeProperty(prop)}
+          mode=next;
+        }
+        shell.classList.toggle('n1-tools-open',on);toolToggle.setAttribute('aria-pressed',String(on));plantToggle.setAttribute('aria-pressed',String(!on));setSide(sides[mode]);
+        if(scroll&&!shell.querySelector('.lab-focus-dialog[open]'))requestAnimationFrame(()=>plant.scrollIntoView({block:'start',behavior:'smooth'}));
+      }
+      setTools(false);
+      const dock=el('div','n1-dock-controls'),modeGroup=el('div','n1-view-switch');
+      modeGroup.setAttribute('role','group');modeGroup.setAttribute('aria-label','Distribución del puesto');
+      modeGroup.append(plantToggle,toolToggle);dock.append(modeGroup,sideToggle);navigation.append(dock);
+      rail.addEventListener('click',e=>{if(e.target.closest('button')){const wasClosed=mode==='plant';setTools(true);if(wasClosed&&!shell.querySelector('.lab-focus-dialog[open]'))requestAnimationFrame(()=>layout.toolArea.scrollIntoView({block:'start',behavior:'smooth'}))}});
       const revealTools=layout.revealTools;layout.revealTools=()=>{setTools(true);revealTools()};
+      const revealPlant=layout.revealPlant;layout.revealPlant=()=>{setTools(false);revealPlant()};
       const revealComponent=layout.revealComponent;layout.revealComponent=(scroll=false)=>{setSide(true);revealComponent(scroll)};
       host.addEventListener('miki-3d-select',()=>layout.revealComponent(false));
+      // A replacement is merely another interface for the authorized original repair.
+      host.addEventListener('miki-3d-repair-request',e=>{
+        const state=mounted.get(1)?.last?.[0],target=state&&repairTarget(state);
+        if(!state||!target||e.detail.component!==target)return;
+        $(i.repair).click();e.detail.accepted=state.repaired;
+      });
+      // Log/diagnosis chosen by controls such as visual inspection should be visible.
+      layout.showN1Tool=name=>{if(name!==i.scheme&&root.getClientRects().length&&!shell.querySelector('.lab-focus-dialog[open]'))setTools(true)};
       // Meter/diagnosis controls continue to be the original nodes; the dock is presentation only.
     }
     if(level===5)explorer=Miki.FactoryExplorer.mount({exercise:true,initialView:'general',onSelect(id){
@@ -88,9 +113,10 @@ Miki.LevelWorkspace=(()=>{
   }
   function mountAll(){if(mounted.size)return;for(const level of Miki.Learning.availableLevels())mount(level);document.body.classList.add('lab-common-workspace');const detail=el('details','lab-level-career');detail.append(el('summary','','Carrera, progreso e historial'));const nav=document.querySelector('.courseNav');nav.before(detail);detail.append(nav,document.querySelector('.career'),document.querySelector('.learningMode'));const heading=document.querySelector('.title'),header=document.querySelector('.masthead');header.append(heading);detail.append(header.querySelector('.topmeta'),$('stageLead'),$('stageHelp'));}
   function activate(level){for(const [n,v] of mounted)if(n!==level)v.views.close();const v=mounted.get(level);if(v)requestAnimationFrame(()=>{v.views.setTool(v.activeTool||v.i.scheme);if(level===1)v.root.querySelector('.plantHost').dispatchEvent(new Event('n1-visible'))})}
-  function showTool(level,name){const v=mounted.get(level);if(!v)return;v.activeTool=name;v.views.setTool(name);if(v.last)render(...v.last)}
+  function showTool(level,name){const v=mounted.get(level);if(!v)return;v.activeTool=name;v.views.setTool(name);v.layout.showN1Tool?.(name);if(v.last)render(...v.last)}
   function render(s,snapshot){
     const v=mounted.get(s.level);if(!v)return;v.last=[s,snapshot];v.views.setState(snapshot);if(s.level<=4)v.layout.shell.classList.toggle('lab-motor-completed',s.done);if(v.explorer){v.explorer.render(snapshot);const id=v.root.dataset.selectedComponent;if(id)v.explorer.select(id,false);}
+    if(s.level===1)v.root.querySelector('.plantHost').dispatchEvent(new CustomEvent('miki-3d-intervention',{detail:{allowed:repairTarget(s),diagnosed:s.diagnosed,repaired:s.repaired}}));
     const position=$('casePosition'+s.level);if(position.firstChild)position.firstChild.textContent='Caso '+(Miki.Learning.faults(s.level).indexOf(s.fault)+1)+' de 3';
     const prepared=Miki.Intervention.state(s).entered;
     const phase=s.done||s.repaired?3:prepared?2:s.diagnosed||v.activeTool===v.i.diagnose?1:0;
@@ -100,5 +126,5 @@ Miki.LevelWorkspace=(()=>{
       if(n===phase&&!s.done)b.parentElement.setAttribute('aria-current','step');else b.parentElement.removeAttribute('aria-current');
     });
   }
-  return {mountAll,activate,showTool,render};
+  return {mountAll,activate,showTool,render,repairTarget};
 })();

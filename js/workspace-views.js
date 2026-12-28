@@ -98,7 +98,7 @@ Miki.WorkspaceViews = (() => {
       viewport.classList.add('lab-zoom-viewport');content.classList.add('lab-zoom-target');
       if(kind==='diagram'){viewport.tabIndex=0;viewport.setAttribute('aria-label',names[name]+' · área desplazable')}
       const ratio=kind==='diagram'?(()=>{const v=content.getAttribute('viewBox')?.trim().split(/\s+|,/).map(Number);return v?.[2]>0&&v?.[3]>0?v[2]/v[3]:1})():1;
-      const view={viewport,content,kind,ratio,mode:'manual',percent:100,effective:100,moving:false};views.set(name,view);
+      const view={viewport,content,kind,ratio,mode:options.level===1&&kind==='diagram'?'fit':'manual',percent:100,effective:100,moving:false};views.set(name,view);
       if(kind==='diagram')mountPan(view);
     }
     surface(ids.scheme,'.circuit-scroll','svg');

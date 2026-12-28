@@ -45,3 +45,59 @@
 
 /* In the full-screen dialog the original dialog controls already manage panels. */
 .lab-focus-dialog .n1-dock-controls{display:none!important}
+/* N1 ergonomic workstation: real page scroll, distinct modes, shared live DOM. */
+.n1-immersive .n1-view-switch{display:flex;flex-wrap:wrap;gap:3px;padding:2px;background:#e4edf3;border:1px solid #cbd9e3;border-radius:7px}
+.n1-immersive .n1-view-switch button{border-color:transparent;background:transparent}
+.n1-immersive .n1-view-switch button[aria-pressed=true]{color:#fff;background:#194e72;border-color:#194e72}
+.n1-immersive>.lab-station-side{position:static;align-self:start;max-height:none;overflow:visible;overscroll-behavior:auto;scrollbar-gutter:auto}
+.n1-immersive.lab-views-ready{--lab-tools-height:clamp(690px,84dvh,1000px)}
+.n1-immersive.n1-tools-open.lab-views-ready{--lab-plant-height:clamp(365px,42dvh,450px)}
+.n1-immersive .lab-station-main>.lab-level-plant,.n1-immersive .lab-station-main>.lab-station-tools{scroll-margin-top:calc(var(--lab-controls-height,70px) + 10px)}
+.n1-immersive .lab-station-main{min-width:0}
+.n1-immersive.n1-tools-open>.lab-station-main>.lab-station-tools{height:auto;min-height:var(--lab-tools-height);overflow:visible}
+.n1-immersive.n1-tools-open>.lab-station-main>.lab-station-tools .diagnostic-card{overflow:visible}
+.n1-immersive.n1-tools-open>.lab-station-main>.lab-station-tools .bench.diagnostic-desk{height:auto;min-height:0;max-height:none;overflow:visible;align-items:start;grid-template-columns:minmax(0,1fr) clamp(235px,26%,310px)}
+.n1-immersive.n1-tools-open>.lab-station-main>.lab-station-tools .desk-workspace{height:auto;overflow:visible}
+.n1-immersive.n1-tools-open>.lab-station-main>.lab-station-tools .desk-workspace>.tabview.active:not(:has(.circuit-scroll)){height:auto;min-height:300px;max-height:none;overflow:visible}
+.n1-immersive.n1-tools-open>.lab-station-main>.lab-station-tools .desk-workspace>.tabview.active:has(.circuit-scroll){height:max(520px,calc(var(--lab-tools-height) - 96px));min-height:0;max-height:none}
+.n1-immersive.n1-tools-open>.lab-station-main>.lab-station-tools .desk-tools{height:auto;overflow:visible;overscroll-behavior:auto;scrollbar-gutter:auto}
+.n1-immersive .lab-station-main .lab-scheme-controls{max-height:none;overflow:visible}
+.n1-immersive .lab-station-main .lab-zoom-viewport{overscroll-behavior:auto}
+.n1-immersive .lab-level-rail button{font-size:13px;min-height:39px;padding-inline:15px}
+.n1-immersive .lab-station-main .lab-tool-toolbar{flex-wrap:wrap}
+.n1-immersive .lab-station-main .lab-level-diagnostic-status{display:none}
+.motor3d-meter,.motor3d-repair{display:flex;align-items:center;gap:5px;flex-wrap:wrap;flex-shrink:0;padding:5px 6px;background:#f8fbfc;border:1px solid #c4d5e0;border-radius:7px;font-size:12px}
+.motor3d-meter[hidden],.motor3d-repair[hidden]{display:none!important}
+.motor3d-meter .n1-camera-button,.motor3d-repair .n1-camera-button{min-height:30px}
+.motor3d-meter button[aria-pressed=true]{background:#194e72;color:#fff;border-color:#194e72}
+.motor3d-meter .motor3d-point{max-width:180px;min-height:30px;padding:4px;margin:0;font-size:12px}
+.motor3d-reading{background:#e2eee8;color:#175437;font-weight:800;font-variant-numeric:tabular-nums;padding:5px 10px;border:1px solid #b2cdbd;border-radius:5px;white-space:nowrap;min-width:65px;text-align:center}
+.motor3d-pair{font-size:11px;color:#405c6e;flex:1 1 190px}
+.motor3d-repair-status{flex:1 1 190px;color:#465e6e}
+.motor3d-repair button:not(:disabled){background:#17683f;border-color:#17683f;color:#fff}
+.motor3d-stage.is-measuring canvas{cursor:crosshair}
+.n1-immersive.n1-tools-open .lab-station-main>.lab-level-plant:has(.motor3d-meter:not([hidden])){min-height:435px}
+@media(min-width:1050px){
+ .n1-immersive:not(.n1-tools-open)>.lab-station-side,.n1-immersive.n1-tools-open>.lab-station-side{max-height:none;overflow:visible}
+}
+@media(max-width:1049px){
+ .lab-station.n1-immersive:not(.n1-side-open){grid-template-areas:'controls' 'main' 'workflow';grid-template-rows:auto auto auto}
+ .n1-immersive.n1-tools-open.lab-views-ready{--lab-plant-height:clamp(330px,43dvh,410px)}
+}
+@media(max-width:799px){
+ .n1-immersive.n1-tools-open>.lab-station-main>.lab-station-tools .bench.diagnostic-desk{grid-template-columns:1fr}
+ .n1-immersive.n1-tools-open>.lab-station-main>.lab-station-tools .desk-workspace{order:0}
+ .n1-immersive.n1-tools-open>.lab-station-main>.lab-station-tools .desk-tools{order:1}
+ .n1-immersive.n1-tools-open>.lab-station-main>.lab-station-tools .desk-workspace>.tabview.active:has(.circuit-scroll){height:max(540px,calc(var(--lab-tools-height) - 110px))}
+}
+/* Avoid a squeezed case summary on standard laptop resolutions. */
+@media(min-width:800px) and (max-width:1450px){
+ .n1-immersive>.lab-level-controls{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:6px 10px}
+ .n1-immersive>.lab-level-controls .caseGuide{justify-content:space-between;gap:10px}
+ .n1-immersive>.lab-level-controls .caseGuide>div:first-child{min-width:0;flex:1}
+ .n1-immersive>.lab-level-controls .caseGuide>div:first-child p{white-space:normal}
+ .n1-immersive>.lab-level-controls .n1-dock-controls{grid-column:1/-1;justify-content:space-between;margin:0}
+}
+.n1-immersive.lab-views-ready{--lab-tools-height:clamp(850px,101dvh,1100px)}
+@media(max-width:799px){.n1-immersive.lab-views-ready{--lab-tools-height:clamp(680px,90dvh,900px)}}
+.n1-immersive .lab-station-main .lab-level-plant .motor3d-message{flex-basis:190px}

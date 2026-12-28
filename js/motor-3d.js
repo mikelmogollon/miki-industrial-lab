@@ -2,28 +2,94 @@
 Miki.Motor3D=(()=>{
  const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e};
  function observable(v={}){return {motor:!!v.motor,q:!!v.q,stopOk:!!v.stopOk,start:!!v.start,live:!!v.live}}
+ // Accessible X1 test terminals expose the existing model nodes, not a second electrical model.
+ const testTerminals=Object.freeze([
+  ['supply','24 V'],['local','L+'],['s0in','S0:11'],['s0out','I0.0'],['start','I0.1'],['q','Q0.0'],
+  ['f2in','F2:1'],['f2out','F2:2'],['k1out','K1:14'],['motor','M1+'],['zero','0 V']
+ ].map(([key,label],i)=>Object.freeze({key,label,number:i+1})));
+ const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
+ // Limit the target to the workstation and the camera to the hall interior.
+ function cameraFrame({target,radius,yaw,pitch}){
+  const t=[clamp(target[0],-4.8,4.7),clamp(target[1],.55,3.05),clamp(target[2],-1.6,1.8)];
+  pitch=clamp(pitch,.035,1.25);
+  const dir=[Math.cos(pitch)*Math.sin(yaw),Math.sin(pitch),Math.cos(pitch)*Math.cos(yaw)];
+  const min=[-16.5,.20,-10.65],max=[16.5,6.85,10.65];
+  let d=clamp(radius,1.75,14);
+  for(let i=0;i<3;i++){if(dir[i]>.0001)d=Math.min(d,(max[i]-t[i])/dir[i]);else if(dir[i]<-.0001)d=Math.min(d,(min[i]-t[i])/dir[i])}
+  return {target:t,position:t.map((n,i)=>n+d*dir[i]),radius:d,pitch};
+ }
  function mount(host,svg,onSelect,onAction){
   const area=svg.parentElement,bar=el('div','motor3d-bar'),stage=el('div','motor3d-stage'),message=el('span','motor3d-message','Vista 2D activa'),tools=el('div','motor3d-tools');
   stage.hidden=true;area.append(stage);host.prepend(bar);let state=observable(),renderer=null,enabled=false,loading=false,wanted=false;
+  let measuring=false,probe='red',selected='',intervention={allowed:null,diagnosed:false,repaired:false};
+  const meterBar=el('div','motor3d-meter'),repairBar=el('div','motor3d-repair');
+  meterBar.hidden=repairBar.hidden=true;bar.after(repairBar,meterBar);
+  meterBar.setAttribute('role','group');meterBar.setAttribute('aria-label','Multímetro en planta 3D');meterBar.title='Bornes de prueba didácticos X1 del modelo de 24 V CC; no son un plano de montaje real.';
+  repairBar.setAttribute('role','group');repairBar.setAttribute('aria-label','Intervención en planta 3D');
   const btn=(name,action,container=bar)=>{const b=el('button','n1-camera-button',name);b.type='button';b.onclick=action;container.append(b);return b};
   const b2=btn('2D',()=>activate(false)),b3=btn('3D experimental',()=>activate(true));b2.setAttribute('aria-pressed','true');b3.setAttribute('aria-pressed','false');
   bar.append(tools,message);tools.hidden=true;
-  const presets=Object.entries({'General':'general','Armario':'cabinet','Motor':'motor','Cinta':'belt'});
-  presets.forEach(([label,key])=>btn(label,()=>renderer?.preset(key),tools));
+  const presets=Object.entries({'General':'general','Armario':'cabinet','Bornes X1':'terminals','Motor':'motor','Cinta':'belt'});
+  presets.forEach(([label,key])=>{const b=btn(label,()=>renderer?.preset(key),tools);if(key==='general')b.title='Restablecer cámara a la vista general'});
   btn('Abrir / cerrar armario',()=>renderer?.door(),tools);
   btn('−',()=>renderer?.zoom(1.2),tools).setAttribute('aria-label','Alejar cámara 3D');
   btn('+',()=>renderer?.zoom(.83),tools).setAttribute('aria-label','Acercar cámara 3D');
-  function show(on){enabled=on;stage.hidden=!on;host.classList.toggle('motor3d-active',on);b2.setAttribute('aria-pressed',String(!on));b3.setAttribute('aria-pressed',String(on));tools.hidden=!on;message.textContent=on?'Arrastra para girar · rueda para zoom · botón derecho para desplazar':'Vista 2D activa';if(on)renderer?.resize()}
+  const measureMode=btn('Medir en 3D',()=>setMeasuring(!measuring),tools);measureMode.setAttribute('aria-pressed','false');
+  const red=btn('Roja · V',()=>setProbe('red'),meterBar),black=btn('Negra · COM',()=>setProbe('black'),meterBar);
+  const pointSelect=el('select','motor3d-point');pointSelect.setAttribute('aria-label','Punto de prueba X1');
+  pointSelect.append(new Option('Selecciona un borne X1',''));
+  for(const p of testTerminals)pointSelect.append(new Option('X1:'+p.number+' · '+p.label,p.key));
+  pointSelect.onchange=()=>{if(pointSelect.value)choosePoint(pointSelect.value)};
+  const readout=el('output','motor3d-reading','— V');readout.setAttribute('aria-label','Lectura del multímetro 3D');readout.setAttribute('aria-live','polite');
+  const pair=el('span','motor3d-pair');pair.setAttribute('aria-live','polite');
+  meterBar.append(pointSelect);btn('Medir tensión en 3D',()=>{document.getElementById('measureBtn').click();syncMeter()},meterBar);meterBar.append(readout,pair);
+  const repairStatus=el('span','motor3d-repair-status'),repairButton=btn('Sustituir componente seleccionado',()=>{
+   if(measuring||!intervention.allowed||selected!==intervention.allowed)return;
+   const detail={component:selected,accepted:false};host.dispatchEvent(new CustomEvent('miki-3d-repair-request',{detail}));
+   if(detail.accepted)renderer?.replaceComponent(detail.component);
+  },repairBar);
+  repairBar.prepend(repairStatus);
+  function refreshRepair(){
+   repairBar.hidden=!enabled||!intervention.diagnosed||intervention.repaired;
+   repairButton.disabled=measuring||!intervention.allowed||selected!==intervention.allowed;
+   repairButton.textContent=intervention.allowed&&selected===intervention.allowed?'Sustituir '+selected:'Sustituir componente seleccionado';
+   repairStatus.textContent=intervention.allowed?(measuring?'Preparación completada · sal de medición y selecciona el componente':selected===intervention.allowed?'Preparación completada · sustitución autorizada':'Preparación completada · selecciona el componente diagnosticado en la fábrica'):'Sigue la preparación de la intervención en Diagnóstico.';
+  }
+  host.addEventListener('miki-3d-intervention',e=>{intervention=e.detail;refreshRepair()});
+  function syncMeter(){
+   const p=document.getElementById('point'),n=document.getElementById('negative1'),reading=document.getElementById('reading');
+   if(!p||!n||!reading)return;
+   const label=k=>{const a=testTerminals.find(t=>t.key===k);return a?'X1:'+a.number+' '+a.label:k};
+   const summary='Roja: '+label(p.value)+' · Negra: '+label(n.value);
+   if(pair.textContent!==summary)pair.textContent=summary;
+   if(readout.textContent!==reading.textContent)readout.textContent=reading.textContent;
+   pointSelect.value=probe==='red'?p.value:n.value;
+   renderer?.setProbes(p.value,n.value);
+  }
+  function setProbe(side,sync=true){probe=side;if(sync){const buttons=document.querySelectorAll('#scheme .probeToggle button');buttons[side==='red'?0:1]?.click()}red.setAttribute('aria-pressed',String(side==='red'));black.setAttribute('aria-pressed',String(side==='black'));syncMeter()}
+  document.querySelectorAll('#scheme .probeToggle button').forEach((b,n)=>b.addEventListener('click',()=>setProbe(n?'black':'red',false)));
+  function choosePoint(key){
+   if(!testTerminals.some(t=>t.key===key))return;
+   const select=document.getElementById(probe==='red'?'point':'negative1');
+   if(!select)return;select.value=key;select.dispatchEvent(new Event('change',{bubbles:true}));syncMeter();
+  }
+  function setMeasuring(on,focus=true){
+   measuring=on;meterBar.hidden=!enabled||!on;measureMode.setAttribute('aria-pressed',String(on));renderer?.setMeasuring(on);
+   if(on&&focus)renderer?.preset('terminals');
+   setProbe(probe);refreshRepair();
+  }
+  function selectedComponent(id){selected=id;refreshRepair();onSelect(id)}
+  function show(on){enabled=on;stage.hidden=!on;host.classList.toggle('motor3d-active',on);b2.setAttribute('aria-pressed',String(!on));b3.setAttribute('aria-pressed',String(on));tools.hidden=!on;message.textContent=on?'Arrastra para girar · rueda para zoom · botón derecho para desplazar':'Vista 2D activa';setMeasuring(on&&measuring,false);refreshRepair();if(on)renderer?.resize()}
   async function activate(on){
    wanted=on;if(!on){show(false);return}if(renderer){show(true);return}if(loading)return;
    loading=true;b3.disabled=true;message.textContent='Cargando escena 3D…';
-   try{const T=await import('./three.module.min.js');renderer=build(T,stage,onSelect,onAction,()=>enabled);renderer.update(state);show(wanted)}
+   try{const T=await import('./three.module.min.js');renderer=build(T,stage,selectedComponent,onAction,choosePoint,()=>enabled);renderer.update(state);show(wanted)}
    catch(error){show(false);message.textContent=error instanceof TypeError?'No se pudo cargar el módulo 3D. Abre con node preview.cjs y http://127.0.0.1:4191/.':'No se pudo iniciar el render 3D. Puedes continuar en 2D.';console.warn('MIKI 3D:',error)}
    finally{loading=false;b3.disabled=false}
   }
-  return {update(v){state=observable(v);renderer?.update(state)},activate,select(id){if(enabled)renderer?.select(id)}};
+  return {update(v){state=observable(v);renderer?.update(state);syncMeter()},activate,select(id){selected=id;refreshRepair();if(enabled)renderer?.select(id)}};
  }
- function build(T,stage,onSelect,onAction,visible){
+ function build(T,stage,onSelect,onAction,onProbe,visible){
   const scene=new T.Scene();scene.background=new T.Color(0xdce5e9);scene.fog=new T.Fog(0xdce5e9,22,48);
   const camera=new T.PerspectiveCamera(39,1,.05,70),r=new T.WebGLRenderer({antialias:true,alpha:false});
   r.setPixelRatio(Math.min(window.devicePixelRatio||1,1.7));r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;r.outputColorSpace=T.SRGBColorSpace;r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.22;
@@ -41,6 +107,12 @@ Miki.Motor3D=(()=>{
   function plate(parent,text,x,y,z,w=.8,h=.22,bg='#203a4d',fg='#ffffff'){
    const canvas=document.createElement('canvas');canvas.width=512;canvas.height=128;const ctx=canvas.getContext('2d');ctx.fillStyle=bg;ctx.fillRect(0,0,512,128);ctx.font='bold 51px Segoe UI, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=fg;ctx.fillText(text,256,64,480);
    const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;const p=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:tex}));p.position.set(x,y,z);parent.add(p);return p
+  }
+  function warningSign(parent,x,y,z){
+   const c=document.createElement('canvas');c.width=128;c.height=128;const ctx=c.getContext('2d');
+   ctx.fillStyle='#f8c840';ctx.strokeStyle='#20262a';ctx.lineWidth=7;ctx.lineJoin='round';ctx.beginPath();ctx.moveTo(64,8);ctx.lineTo(119,111);ctx.lineTo(9,111);ctx.closePath();ctx.fill();ctx.stroke();
+   ctx.fillStyle='#20262a';ctx.beginPath();ctx.moveTo(69,28);ctx.lineTo(45,68);ctx.lineTo(65,68);ctx.lineTo(53,99);ctx.lineTo(84,58);ctx.lineTo(64,58);ctx.closePath();ctx.fill();
+   const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;const p=new T.Mesh(new T.PlaneGeometry(.31,.31),new T.MeshBasicMaterial({map:tex,transparent:true}));p.position.set(x,y,z);parent.add(p);
   }
   // A single uncluttered industrial hall; architecture is outside the diagnostic station.
   const concrete=mat(0xa6b1b5,.08,.91),wall=mat(0xc9d2d3,0,.85),wallLow=mat(0x9caeb2,0,.83),struct=mat(0x718992,.42,.59),glass=mat(0xb0ccda,.15,.3),safety=mat(0xd9b34d,0,.68);
@@ -118,38 +190,62 @@ Miki.Motor3D=(()=>{
   const qs=module('QS1',-.44,.36);box(qs,.29,.22,.035,mat(0xd9e1e4),0,.035,.214);cyl(qs,.096,.048,dark,0,.035,.237);box(qs,.045,.147,.05,black,0,.035,.267);plate(qs,'0 / I',0,.16,.241,.20,.07,'#e0e6e8','#263e4d');
   const f2=module('F2',-.01,.31);box(f2,.21,.23,.045,mat(0xe4e9e8),0,.03,.219);box(f2,.13,.16,.055,dark,0,.045,.251);box(f2,.11,.035,.04,steel,0,.097,.285);plate(f2,'FUSIBLE',0,.17,.225,.25,.07,'#e0e6e8','#263e4d');
   const k1=module('K1',.43,.41);box(k1,.34,.29,.045,dark,0,.055,.212);box(k1,.24,.11,.065,blue,0,.06,.24);for(const x of [-.11,0,.11]){box(k1,.067,.05,.045,rail,x,.185,.223);box(k1,.067,.05,.045,rail,x,-.077,.223)}plate(k1,'A1  A2',0,.27,.22,.31,.07,'#d7e2e4','#263e4d');
-  for(let i=0;i<12;i++){const x=-.55+i*.1;box(cabinet,.085,.23,.23,i===11?wireGreen:white,x,.87,-.2);cyl(cabinet,.025,.015,rail,x,.9,-.07);cyl(cabinet,.024,.015,black,x,.8,-.07);plate(cabinet,String(i+1),x,.99,-.064,.075,.05,'#e5e9e7','#324854')}
+  for(let i=0;i<12;i++){const x=-.55+i*.1;box(cabinet,.085,.23,.23,i===11?wireGreen:white,x,.87,-.2);cyl(cabinet,.025,.015,rail,x,.9,-.07);cyl(cabinet,.024,.015,black,x,.8,-.07);plate(cabinet,i===11?'PE':String(i+1),x,.99,-.064,.075,.05,'#e5e9e7','#324854')}
+  // X1 offers explicit didactic test access to the existing circuit nodes. PE is not 0 V.
+  const testStrip=group(cabinet);testStrip.visible=false;
+  const markers=new Map();
+  for(const t of testTerminals){
+   const x=-.55+(t.number-1)*.1,g=group(testStrip,x,.9,-.015);g.userData.probe=t.key;
+   const m=mat(0xe4b34c,.12,.43);
+   cyl(g,.041,.013,m,0,0,.01,'z',24);
+   const label=plate(g,t.label,0,t.number%2?.15:-.15,.027,.183,.068,'#263f52','#ffffff');
+   markers.set(t.key,{g,m,label});
+  }
   for(let i=0;i<4;i++){const x=-.45+i*.25;line(cabinet,[[x,2.27,-.07],[x,2.19,-.035],[x+.09,2.09,-.09]], [wireRed,wireBlue,wireBlack,wireBlack][i],.014);line(cabinet,[[x,1.32,-.03],[x,1.21,-.03],[x+.05,1.13,-.10]],[wireRed,wireBlue,wireBlack,wireBlue][i],.016)}
   line(cabinet,[[.40,2.31,-.001],[.40,2.24,-.02],[.55,2.16,-.095]],wireRed,.014);line(cabinet,[[.54,2.31,-.001],[.54,2.23,-.025],[.65,2.16,-.095]],wireBlue,.014);
   for(let i=0;i<8;i++){const x=-.55+i*.13;line(cabinet,[[x,.78,-.056],[x,.70,-.035],[x+.035,.57,-.085]],i%2?wireBlue:wireBlack,.012)}
   plate(cabinet,'X1 · BORNES',0,.65,-.13,.60,.075,'#e3e9e8','#2b4959');
   line(cabinet,[[-.44,1.92,-.015],[-.44,2.02,-.04],[-.23,2.08,-.13]],wireRed,.016);line(scene,[[-2.2,.36,.15],[-1.95,.2,.17],[-1.8,.18,.06],[3.3,.18,.06],[3.3,.82,.86]],wireBlack,.038);
-  const hinge=group(cabinet,-.91,1.68,.48),door=group(hinge,.88,0,0);box(door,1.78,2.72,.075,white);box(door,1.45,.31,.025,dark,0,.85,.047);plate(door,'MIKI / CONTROL',0,.85,.064,1.34,.26);box(door,.08,.30,.095,dark,.72,-.06,.08);
+  const hinge=group(cabinet,-.91,1.68,.48),door=group(hinge,.88,0,0);box(door,1.78,2.72,.075,white);box(door,1.45,.31,.025,dark,0,.85,.047);plate(door,'CE-01',0,.89,.064,1.34,.19);plate(door,'CUADRO ELÉCTRICO',0,.65,.064,1.34,.16,'#e5e9e7','#263d4c');warningSign(door,0,.25,.065);
+  const insidePlate=plate(door,'CE-01',0,.89,-.043,1.28,.19);insidePlate.rotation.y=Math.PI;box(door,.08,.30,.095,dark,.72,-.06,.08);
   const panel=group(scene,-.85,.78,1.09,'S0');box(panel,.72,.24,.49,dark);box(panel,.63,.035,.40,white,0,.14,0);
   function push(color,x,action){const g=group(panel,x,.16,0,'S0');g.userData.action=action;cyl(g,.126,.035,black,0,0,0,'y');cyl(g,.092,.07,mat(color),0,.05,0,'y');return g}
-  push(0x20965c,-.18,'start');push(0xb43b34,.18,'stop');plate(panel,'S1  /  S0',0,.015,.25,.59,.14);
+  push(0x20965c,-.18,'start');const stopButton=push(0xb43b34,.18,'stop');plate(panel,'S1  /  S0',0,.015,.25,.59,.14);
   let target=new T.Vector3(.2,1.3,0),radius=10.4,yaw=.50,pitch=.36,doorOpen=true,doorAngle=-1.85,state=observable(),selected=null,outline=null;
-  function cameraUpdate(){camera.position.set(target.x+radius*Math.cos(pitch)*Math.sin(yaw),target.y+radius*Math.sin(pitch),target.z+radius*Math.cos(pitch)*Math.cos(yaw));camera.lookAt(target)}
-  function zoom(factor){radius=Math.max(2.1,Math.min(22,radius*factor));cameraUpdate()}
-  function preset(key){const p={general:[.2,1.35,0,10.4,.50,.36],cabinet:[-2.8,1.77,.02,4.85,.04,.10],motor:[3.25,1.0,.93,3.2,.65,.28],belt:[1.7,1.15,0,8.0,.46,.52]}[key];if(!p)return;target.set(...p.slice(0,3));[radius,yaw,pitch]=p.slice(3);if(key==='cabinet')doorOpen=true;cameraUpdate()}
-  function resize(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;r.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();cameraUpdate()}
+  function cameraUpdate(){const frame=cameraFrame({target:target.toArray(),radius,yaw,pitch});target.set(...frame.target);pitch=frame.pitch;camera.position.set(...frame.position);camera.lookAt(target)}
+  function zoom(factor){radius=clamp(camera.position.distanceTo(target)*factor,1.75,14);cameraUpdate()}
+  function preset(key){const p={general:[.2,1.35,0,10.4,.50,.36],cabinet:[-2.8,1.77,.02,4.85,.04,.10],terminals:[-2.83,.93,.01,2.1,.02,.055],motor:[3.25,1.0,.93,3.2,.65,.28],belt:[1.7,1.15,0,8.0,.46,.52]}[key];if(!p)return;target.set(...p.slice(0,3));[radius,yaw,pitch]=p.slice(3);if(key==='cabinet'||key==='terminals')doorOpen=true;cameraUpdate()}
+  function resize(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;r.setSize(w,h,false);camera.aspect=w/h;camera.fov=clamp(39-(camera.aspect-2.6)*4.4,27,39);camera.updateProjectionMatrix();cameraUpdate()}
   const observer=new ResizeObserver(resize);observer.observe(stage);cameraUpdate();hinge.rotation.y=doorAngle;
   function highlight(object){if(outline){scene.remove(outline);outline.geometry.dispose();outline.material.dispose();outline=null}selected=object;if(object){outline=new T.BoxHelper(object,0xe7a526);scene.add(outline)}}
   function select(id){let object=null;scene.traverse(o=>{if(!object&&o.userData.component===id)object=o});highlight(object);if(object)preset(['PLC','QS1','F2','K1'].includes(id)?'cabinet':id==='M1'?'motor':id==='CV-01'?'belt':'general')}
+  let measuring=false,replaceAnim=null;
+  function setMeasuring(on){measuring=on;testStrip.visible=on;if(on)doorOpen=true;stage.classList.toggle('is-measuring',on)}
+  function setProbes(red,black){for(const [key,{m}] of markers)m.color.set(key===red&&key===black?0x9a6fca:key===red?0xd94343:key===black?0x283641:0xe4b34c)}
+  function replaceComponent(id){
+   const object={S0:stopButton,F2:f2,K1:k1}[id];if(!object)return;
+   if(replaceAnim)replaceAnim.object.position.copy(replaceAnim.base);
+   replaceAnim={object,base:object.position.clone(),start:performance.now()};
+   preset(id==='S0'?'general':'cabinet');highlight(object);
+  }
+  const visibleObject=o=>{for(let node=o;node;node=node.parent)if(!node.visible)return false;return true};
   const ray=new T.Raycaster(),pointer=new T.Vector2();let drag=null;
   const canvas=r.domElement;canvas.addEventListener('contextmenu',e=>e.preventDefault());
   canvas.addEventListener('pointerdown',e=>{drag={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false,pan:e.button===2||e.shiftKey};canvas.setPointerCapture(e.pointerId)});
   canvas.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;if(Math.abs(dx)+Math.abs(dy)>2)drag.moved=true;if(drag.pan){const right=new T.Vector3(Math.cos(yaw),0,-Math.sin(yaw));target.addScaledVector(right,-dx*radius*.0017);target.y+=dy*radius*.0017;}else{yaw-=dx*.007;pitch=Math.max(.06,Math.min(1.43,pitch+dy*.007))}cameraUpdate()});
   canvas.addEventListener('pointerup',e=>{if(!drag)return;const click=!drag.moved&&!drag.pan;drag=null;if(!click)return;const rect=canvas.getBoundingClientRect();pointer.set((e.clientX-rect.left)/rect.width*2-1,-(e.clientY-rect.top)/rect.height*2+1);ray.setFromCamera(pointer,camera);
-   const hit=ray.intersectObjects(scene.children.filter(o=>o!==outline),true)[0];if(!hit)return;let o=hit.object;while(o&&!o.userData.component)o=o.parent;if(!o)return;highlight(o);onSelect(o.userData.component);if(o.userData.action)onAction(o.userData.action);
+   const hit=ray.intersectObjects(scene.children.filter(o=>o!==outline),true).find(h=>visibleObject(h.object));if(!hit)return;
+   let o=hit.object;while(o&&!o.userData.component&&!o.userData.probe)o=o.parent;if(!o)return;
+   if(measuring){if(o.userData.probe)onProbe(o.userData.probe);return}
+   if(!o.userData.component)return;highlight(o);onSelect(o.userData.component);if(o.userData.action)onAction(o.userData.action);
   });
-  canvas.addEventListener('pointercancel',()=>{drag=null});canvas.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(e.deltaY*.0012))},{passive:false});
+  canvas.addEventListener('pointercancel',()=>{drag=null});canvas.addEventListener('lostpointercapture',()=>{drag=null});canvas.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(e.deltaY*.0012))},{passive:false});
   canvas.addEventListener('keydown',e=>{if(['+','=','-','0','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)){e.preventDefault();if(e.key==='0')preset('general');else if(e.key==='+'||e.key==='=')zoom(.85);else if(e.key==='-')zoom(1.18);else{yaw+=(e.key==='ArrowLeft'?-.13:e.key==='ArrowRight'?.13:0);pitch=Math.max(.06,Math.min(1.43,pitch+(e.key==='ArrowUp'?.09:e.key==='ArrowDown'?-.09:0)));cameraUpdate()}}});
   function light(m,on){m.color.set(on?0x26c882:0x586b72);m.emissive.set(on?0x1dbf72:0x000000);m.emissiveIntensity=on?.8:0}
   function update(v){state=v;light(leds.run,true);light(leds.stop,v.stopOk);light(leds.start,v.start);light(leds.q,v.q);stage.dataset.motor=v.motor?'running':'stopped';stage.dataset.order=v.q?'on':'off'}
   let last=performance.now(),travel=0;
-  function tick(now){requestAnimationFrame(tick);const dt=Math.min(.05,(now-last)/1000);last=now;if(!visible()||!stage.getClientRects().length)return;if(state.motor){travel=(travel+dt*.83)%4.25;fan.rotation.z-=dt*12;treads.forEach((o,i)=>o.position.x=-2.15+(i*.16+travel)%4.3);crate.position.x=-1.93+(travel%3.86)}doorAngle+=((doorOpen?-1.85:0)-doorAngle)*Math.min(1,dt*8);hinge.rotation.y=doorAngle;outline?.update();r.render(scene,camera)}
-  requestAnimationFrame(tick);update(state);return {update,resize,preset,zoom,select,door(){doorOpen=!doorOpen}};
+  function tick(now){requestAnimationFrame(tick);const dt=Math.min(.05,(now-last)/1000);last=now;if(!visible()||!stage.getClientRects().length)return;if(state.motor){travel=(travel+dt*.83)%4.25;fan.rotation.z-=dt*12;treads.forEach((o,i)=>o.position.x=-2.15+(i*.16+travel)%4.3);crate.position.x=-1.93+(travel%3.86)}if(replaceAnim){const a=replaceAnim,p=clamp((now-a.start)/1150,0,1);a.object.position.copy(a.base);a.object.position.z+=Math.sin(Math.PI*p)*.42;if(p>=1)replaceAnim=null}doorAngle+=((doorOpen?-1.85:0)-doorAngle)*Math.min(1,dt*8);hinge.rotation.y=doorAngle;outline?.update();r.render(scene,camera)}
+  requestAnimationFrame(tick);update(state);return {update,resize,preset,zoom,select,setMeasuring,setProbes,replaceComponent,door(){doorOpen=!doorOpen}};
  }
- return {mount,observable};
+ return {mount,observable,cameraFrame,testTerminals};
 })();
