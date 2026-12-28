@@ -14,7 +14,14 @@ test('Cabinet: direct terminal identities match the existing 24 V model and neve
 });
 test('Every direct port is rendered exactly once and has an original-schematic relation or point',()=>{
  const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8'),js=read('js/motor-3d.js');
- for(const p of physicalPorts)assert.equal(js.split(",'"+p.id+"',").length-1,1,p.id);
+ const builders={QS1:['makeIsolator','qs'],F2:['makeFuseHolder','f2'],K1:['makeRelay','k1']};
+ for(const p of physicalPorts){
+  const b=builders[p.component];
+  if(!b){assert.equal(js.split(",'"+p.id+"',").length-1,1,p.id);continue}
+  assert.equal(js.split("terminal("+b[1]+",id+'"+p.id.slice(p.component.length)+"',").length-1,1,p.id);
+  assert.match(js,new RegExp(b[0]+"\\(cabinet,[^;]*'"+p.component+"'\\)"));
+ }
+ assert.ok(js.includes('markers.has(p.id)'));assert.match(js,/Incomplete terminal geometry/);
  for(const v of Object.values(cabinetCatalog))assert.ok(Object.hasOwn(Miki.levels[1].points,v.point));
  assert.match(read('js/level-workspace.js'),/miki-3d-scheme-request/);
  assert.match(read('js/level-workspace.js'),/Miki\.DiagnosticDesk\.locate\(1,key,\{persistent:true\}\)/);
@@ -27,4 +34,12 @@ for(const fault of ['stop','fuse','coil'])test('Cabinet '+fault+': direct termin
   for(const a of all)for(const b of all)assert.equal(meterReading('dc','auto',a.key,b.key,nodes).value,M.value(s,a.key,b.key));
   assert.equal(s.measurements.length,0);
  }
+});
+test('Botonera: both original actions, animation only and lamp tied to motor feedback',()=>{
+ const js=fs.readFileSync(path.join(__dirname,'../js/motor-3d.js'),'utf8');
+ assert.ok(js.includes("push(0x16864b,-.25,'start','MARCHA','S1')"));
+ assert.ok(js.includes("push(0xb73430,.25,'stop','PARO','S0')"));
+ assert.ok(js.includes('pulseButton(o.userData.action);onAction(o.userData.action)'));
+ assert.ok(js.includes('light(runLamp,v.motor)'));
+ assert.ok(js.includes('S0:stopButton,F2:f2,K1:k1'));
 });

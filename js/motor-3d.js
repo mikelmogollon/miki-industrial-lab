@@ -11,12 +11,12 @@ Miki.Motor3D=(()=>{
  const cabinetCatalog=Object.freeze({
   PS1:{name:'PS1 · Fuente de alimentación',description:'Proporciona los 24 V CC ideales de la instalación. La fuente y la CPU están aguas arriba del seccionamiento local.',sheet:'control',point:'supply'},
   PLC:{name:'PLC · Unidad de control',description:'Lee I0.0 (paro) e I0.1 (marcha) y emite Q0.0. Los indicadores describen las señales, no el estado interno de los componentes.',sheet:'control',point:'q',relation:'PLC'},
-  QS1:{name:'QS1 · Seccionador local',description:'Separa la alimentación local de mando y potencia. La fuente PS1 y la alimentación de la CPU siguen disponibles.',sheet:'control',point:'local',relation:'QS1'},
-  F2:{name:'F2 · Portafusible de potencia',description:'Protección de la rama del motor. El portafusible no indica visualmente si el fusible está abierto.',sheet:'power',point:'f2in',relation:'F2'},
+  QS1:{name:'QS1 · Seccionador local',description:'El seccionador abre o cierra la alimentación local de mando y potencia. No actúa como un magnetotérmico automático. PS1 y la CPU quedan aguas arriba.',sheet:'control',point:'local',relation:'QS1'},
+  F2:{name:'F2 · Portafusible de potencia',description:'El portafusibles es el soporte que aloja el fusible de la rama del motor. El cartucho protege frente a sobrecorrientes; su aspecto no confirma que esté sano.',sheet:'power',point:'f2in',relation:'F2'},
   K1:{name:'K1 · Relé de mando',description:'La bobina A1/A2 recibe la orden del PLC; el contacto 13/14 gobierna el paso de corriente al motor. Es el mismo componente en mando y potencia.',sheet:'control',point:'q',relation:'K1'},
   X1:{name:'X1 · Regleta de prueba',description:'Once puntos didácticos identificados con sus nodos y un borne PE separado, sin medida disponible. No es un plano de cableado para una instalación real.',sheet:'control',point:'supply'},
   M1:{name:'M1 · Motor de la cinta',description:'Transforma la alimentación de potencia en movimiento. Mide su alimentación desde X1.',sheet:'power',point:'motor',relation:'M1'},
-  S0:{name:'S0 / S1 · Mando de la cinta',description:'S0 es el contacto de paro NC y S1 el de marcha NO; sus puntos de ensayo están en X1.',sheet:'control',point:'s0out',relation:'S0'}
+  S0:{name:'S0 / S1 · Mando de la cinta',description:'S0 (paro, NC) y S1 (marcha, NO) actúan sobre el PLC. El piloto verde indica que M1 funciona, no solo que hay orden. Los puntos de ensayo están en X1.',sheet:'control',point:'s0out',relation:'S0'}
  });
  const physicalPorts=Object.freeze([
   ['PS1:+','PS1','supply','+24 V'],['PS1:M','PS1','zero','M / 0 V'],
@@ -63,7 +63,7 @@ Miki.Motor3D=(()=>{
   const btn=(name,action,container=bar)=>{const b=el('button','n1-camera-button',name);b.type='button';b.onclick=action;container.append(b);return b};
   const b2=btn('2D',()=>activate(false)),b3=btn('3D experimental',()=>activate(true));b2.setAttribute('aria-pressed','true');b3.setAttribute('aria-pressed','false');
   bar.append(tools,message);tools.hidden=true;
-  const presets=Object.entries({'General':'general','Armario':'cabinet','Bornes X1':'terminals','Motor':'motor','Cinta':'belt'});
+  const presets=Object.entries({'General':'general','Armario':'cabinet','Bornes X1':'terminals','Motor':'motor','Cinta':'belt','Botonera':'panel'});
   presets.forEach(([label,key])=>{const b=btn(label,()=>renderer?.preset(key),tools);if(key==='general')b.title='Restablecer cámara a la vista general'});
   btn('Abrir / cerrar armario',()=>renderer?.door(),tools);
   btn('−',()=>renderer?.zoom(1.2),tools).setAttribute('aria-label','Alejar cámara 3D');
@@ -273,7 +273,7 @@ Miki.Motor3D=(()=>{
   const testStrip=group(cabinet);testStrip.visible=false;
   const markers=new Map();
   function terminal(parent,id,x,y,z,caption,dy,tagWidth=.18){
-   const p=portById.get(id)||resolvePort(id,id);if(!p)throw Error('Unknown terminal '+id);
+   const p=portById.get(id)||resolvePort(id,id);if(!p||markers.has(p.id))throw Error('Unknown or duplicate terminal '+id);
    // Normal socket/screw remains visible; the amber test target is visible only in measurement mode.
    cyl(parent,.044,.035,black,x,y,z,'z',20);
    cyl(parent,.031,.044,steel,x,y,z+.004,'z',20);
@@ -300,25 +300,57 @@ Miki.Motor3D=(()=>{
   box(plc,.48,.12,.07,pscase,-.27,.232,.182);box(plc,1.02,.12,.07,pscase,0,-.235,.182);
   terminal(plc,'PLC:L+',-.37,.235,.232,'L+',-.075,.13);terminal(plc,'PLC:M',-.11,.235,.232,'M',-.075,.13);
   terminal(plc,'PLC:I0.0',-.35,-.23,.232,'I0.0',.075,.20);terminal(plc,'PLC:I0.1',0,-.23,.232,'I0.1',.075,.20);terminal(plc,'PLC:Q0.0',.35,-.23,.232,'Q0.0',.075,.20);
-  // QS1: rotary local isolator (its position follows the existing live state).
-  const qs=group(cabinet,-.64,1.61,-.19,'QS1'),qsShell=mat(0xe2e4df,.12,.55),isolationRed=mat(0xb94137,.05,.57);
-  box(qs,.54,.59,.37,qsShell);box(qs,.43,.32,.045,mat(0xd7af35),0,.005,.208);cyl(qs,.143,.05,dark,0,.003,.244);
-  const qsHandle=group(qs,0,.003,.286);box(qsHandle,.19,.075,.072,isolationRed);cyl(qsHandle,.061,.035,isolationRed,0,0,.039);
-  plate(qs,'QS1',0,.176,.269,.32,.066,'#203a4d');plate(qs,'0 / I',0,-.13,.24,.26,.068,'#e7eae4','#293b42');
-  terminal(qs,'QS1:1',0,.255,.210,'1',.077,.103);terminal(qs,'QS1:2',0,-.255,.210,'2',-.077,.103);
-  // F2: distinctly slender fuse holder with pull-out carrier, neutral state depiction.
-  const f2=group(cabinet,-.06,1.60,-.18,'F2'),fuseWhite=mat(0xd9e0db,.12,.50),fuseHandle=mat(0x405058,.15,.48);
-  box(f2,.35,.65,.41,fuseWhite);box(f2,.29,.43,.075,fuseHandle,0,.025,.243);box(f2,.235,.19,.045,mat(0xbb8b39),0,.115,.293);box(f2,.19,.037,.058,dark,0,.07,.327);
-  plate(f2,'F2',0,-.115,.291,.26,.102,'#e5e9e5','#263b47');plate(f2,'FUSIBLE',0,.223,.264,.29,.068,'#e5e9e5','#263b47');
-  terminal(f2,'F2:1',0,.29,.245,'1',.077,.10);terminal(f2,'F2:2',0,-.29,.245,'2',-.077,.10);
-  // K1: relay on socket, front face differentiates coil and switching contact without revealing fault.
-  const k1=group(cabinet,.56,1.61,-.18,'K1'),relayBase=mat(0x263e48,.25,.48),relayCover=mat(0x607a88,.21,.33);
-  box(k1,.65,.62,.40,relayBase);box(k1,.40,.35,.10,relayCover,0,.008,.248);
-  box(k1,.35,.09,.028,steel,0,.14,.310);plate(k1,'K1',0,.14,.331,.30,.082,'#dfe8e9','#213746');
-  box(k1,.28,.16,.025,dark,0,-.01,.31);plate(k1,'RELÉ',0,-.015,.329,.28,.095,'#35596c');
-  for(const x of [-.17,.17]){box(k1,.20,.10,.045,pscase,x,.26,.206);box(k1,.20,.10,.045,pscase,x,-.26,.206)}
-  terminal(k1,'K1:A1',-.17,.255,.24,'A1',.077,.14);terminal(k1,'K1:A2',-.17,-.255,.24,'A2',-.077,.14);
-  terminal(k1,'K1:13',.17,.255,.24,'13',.077,.14);terminal(k1,'K1:14',.17,-.255,.24,'14',-.077,.14);
+  // Three equipment silhouettes: reusable construction helpers with explicit terminal contracts.
+  function makeIsolator(parent,x,y,z,id){
+   const qs=group(parent,x,y,z,id),shell=mat(0xe0e4df,.12,.55),bezel=mat(0xe2bb39,.02,.57);
+   box(qs,.54,.59,.37,shell);box(qs,.46,.34,.042,bezel,0,0,.203);cyl(qs,.139,.043,dark,0,0,.244);
+   const handle=group(qs,0,0,.286);box(handle,.222,.070,.084,mat(0x9d302c,.04,.48));box(handle,.172,.028,.012,mat(0xd25a46),0,.017,.05);
+   cyl(handle,.048,.036,mat(0xa32a26),0,0,.046);
+   plate(qs,id,0,.183,.269,.31,.066,'#203a4d');plate(qs,'I',0,.116,.25,.060,.064,'#e8c353','#252b28');
+   plate(qs,'0',.177,0,.25,.060,.064,'#e8c353','#252b28');plate(qs,'SECCIONADOR',0,-.165,.235,.42,.058,'#e7eae4','#293b42');
+   terminal(qs,id+':1',0,.255,.210,'1',.077,.103);terminal(qs,id+':2',0,-.255,.210,'2',-.077,.103);
+   return {object:qs,handle};
+  }
+  function makeFuseHolder(parent,x,y,z,id){
+   const f2=group(parent,x,y,z,id),shell=mat(0xe1e4dc,.08,.51),carrier=mat(0x41494b,.1,.56),ceramic=mat(0xf4eee1,.03,.35),caps=mat(0xc0c7ca,.83,.3);
+   // Slim holder, front inspection slot, generic ceramic cartridge and latch (no visual fault indicator).
+   box(f2,.345,.65,.41,shell);
+   box(f2,.29,.43,.075,carrier,0,.025,.243);
+   box(f2,.20,.27,.030,black,0,.012,.292);
+   cyl(f2,.068,.174,ceramic,0,.015,.315,'y',24);
+   for(const yy of [-.095,.125]){cyl(f2,.071,.050,caps,0,yy,.315,'y',24);cyl(f2,.069,.009,steel,0,yy+.018,.315,'y',24)}
+   // The carrier lip and upper orange release tab are not a breaker lever.
+   for(const xx of [-.118,.118])box(f2,.033,.31,.065,carrier,xx,.015,.326);
+   box(f2,.205,.048,.074,mat(0xdb9d38,.09,.43),0,.185,.326);
+   box(f2,.17,.014,.025,dark,0,.187,.369);
+   const windowMat=new T.MeshStandardMaterial({color:0xb8c9ca,transparent:true,opacity:.19,depthWrite:false,roughness:.18,metalness:0});
+   const guard=box(f2,.189,.27,.013,windowMat,0,.015,.395);guard.castShadow=false;guard.receiveShadow=false;
+   plate(f2,id,0,-.17,.296,.26,.085,'#e5e9e5','#263b47');
+   plate(f2,'PORTAFUSIBLE',0,.225,.269,.32,.053,'#e5e9e5','#263b47');
+   terminal(f2,id+':1',0,.29,.245,'1',.077,.10);terminal(f2,id+':2',0,-.29,.245,'2',-.077,.10);return f2;
+  }
+  function makeRelay(parent,x,y,z,id){
+   const k1=group(parent,x,y,z,id),base=mat(0x243b45,.20,.48),cover=mat(0x849da4,.08,.35),copper=mat(0xb46a32,.62,.44),insulator=mat(0x323d40,.04,.63);
+   // Plug-in relay socket and smoked transparent cover over a generic coil/contact assembly.
+   box(k1,.65,.62,.40,base);
+   box(k1,.42,.365,.035,cover,0,.007,.217);
+   box(k1,.29,.20,.03,insulator,0,-.01,.248);
+   cyl(k1,.087,.19,copper,-.081,-.022,.296,'y',24);
+   for(let j=0;j<12;j++)cyl(k1,.09,.008,copper,-.081,-.105+j*.015,.296,'y',24);
+   for(const yy of [-.132,.086])box(k1,.20,.035,.16,insulator,-.08,yy,.296);
+   box(k1,.091,.18,.025,steel,.117,.013,.285);box(k1,.105,.025,.055,steel,.127,.080,.312);
+   box(k1,.092,.028,.035,mat(0xcbb17a,.6,.35),.115,-.078,.32);
+   box(k1,.028,.145,.028,steel,.16,-.02,.332);
+   const clear=new T.MeshStandardMaterial({color:0xb8d3dd,transparent:true,opacity:.25,depthWrite:false,roughness:.19,metalness:0});
+   for(const [w,h,d,x,y,z] of [[.42,.35,.015,0,.008,.411],[.015,.35,.17,-.21,.008,.327],[.015,.35,.17,.21,.008,.327],[.42,.015,.17,0,.183,.327]]){const pane=box(k1,w,h,d,clear,x,y,z);pane.castShadow=false;pane.receiveShadow=false}
+   box(k1,.39,.073,.035,base,0,.143,.421);plate(k1,id+' · RELÉ',0,.143,.443,.37,.067,'#263f4c');
+   for(const xx of [-.17,.17]){box(k1,.20,.10,.045,pscase,xx,.26,.206);box(k1,.20,.10,.045,pscase,xx,-.26,.206)}
+   terminal(k1,id+':A1',-.17,.255,.24,'A1',.077,.14);terminal(k1,id+':A2',-.17,-.255,.24,'A2',-.077,.14);
+   terminal(k1,id+':13',.17,.255,.24,'13',.077,.14);terminal(k1,id+':14',.17,-.255,.24,'14',-.077,.14);return k1;
+  }
+  const {object:qs,handle:qsHandle}=makeIsolator(cabinet,-.64,1.61,-.19,'QS1');
+  const f2=makeFuseHolder(cabinet,-.06,1.60,-.18,'F2');
+  const k1=makeRelay(cabinet,.56,1.61,-.18,'K1');
   // X1: readable numbered blocks with permanent function labels. PE is not a measurement node.
   const x1=group(cabinet,0,.85,-.13,'X1');
   const terminalPitch=.158;
@@ -330,6 +362,7 @@ Miki.Motor3D=(()=>{
    plate(x1,i===11?'PE':t.label,x,-.212,.16,.154,.086,'#243f51');
   }
   plate(cabinet,'X1 · REGLETA DE PRUEBA',0,1.085,-.075,1.52,.092,labelGray,labelInk);
+  if(physicalPorts.some(p=>!markers.has(p.id))||testTerminals.some(p=>!markers.has(p.key)))throw Error('Incomplete terminal geometry');
   // Probe grips and cable overlays, positioned by physical port identity, not merely by electrical node.
   const leads={};
   for(const [side,color] of [['red',0xc93038],['black',0x202c34]]){
@@ -352,22 +385,43 @@ Miki.Motor3D=(()=>{
   line(scene,[[-2.2,.36,.15],[-1.95,.2,.17],[-1.8,.18,.06],[3.3,.18,.06],[3.3,.82,.86]],wireBlack,.038);
   const hinge=group(cabinet,-1.15,1.68,.49),door=group(hinge,1.11,0,0);box(door,2.25,2.73,.075,white);box(door,1.72,.31,.025,dark,0,.85,.047);plate(door,'CE-01',0,.89,.064,1.53,.19);plate(door,'CUADRO ELÉCTRICO',0,.65,.064,1.63,.16,'#e5e9e7','#263d4c');warningSign(door,0,.25,.065);
   const insidePlate=plate(door,'CE-01',0,.89,-.043,1.45,.19);insidePlate.rotation.y=Math.PI;box(door,.08,.30,.095,dark,.94,-.06,.08);
-  const panel=group(scene,-.85,.78,1.09,'S0');box(panel,.72,.24,.49,dark);box(panel,.63,.035,.40,white,0,.14,0);
-  function push(color,x,action){const g=group(panel,x,.16,0,'S0');g.userData.action=action;cyl(g,.126,.035,black,0,0,0,'y');cyl(g,.092,.07,mat(color),0,.05,0,'y');return g}
-  push(0x20965c,-.18,'start');const stopButton=push(0xb43b34,.18,'stop');plate(panel,'S1  /  S0',0,.015,.25,.59,.14);
+  // Industrial pedestal with two independent flush pushbuttons and a truthful motor-running indicator.
+  function makePushStation(parent,x,y,z){
+   const panel=group(parent,x,y,z,'S0'),body=mat(0x52636c,.18,.44),face=mat(0xdfe4e1,.12,.56);
+   box(panel,.46,.085,.45,dark,0,-1.02,0);box(panel,.14,.81,.14,steel,0,-.58,-.045);
+   box(panel,.33,.09,.27,dark,0,-.22,-.045);
+   box(panel,1.035,.68,.32,body);box(panel,.985,.627,.035,face,0,0,.174);
+   for(const xx of [-.45,.45])for(const yy of [-.268,.268]){cyl(panel,.025,.017,steel,xx,yy,.208,'z',16);box(panel,.029,.006,.003,dark,xx,yy,.220)}
+   plate(panel,'PUESTO DE MANDO',0,.248,.199,.64,.078,'#253e50');
+   const runLamp=lamp(panel,-.222,.135,.211);cyl(panel,.052,.025,black,-.222,.135,.195);plate(panel,'MOTOR EN MARCHA',.064,.135,.199,.45,.060,'#e4e9e3','#263e40');
+   function push(color,xx,action,label,ref){
+    const g=group(panel,xx,-.055,.210,'S0');g.userData.action=action;
+    cyl(g,.118,.043,dark,0,0,.008,'z',32);cyl(g,.100,.037,steel,0,0,.033,'z',32);
+    const cap=group(g,0,0,.054);cyl(cap,.084,.048,mat(color,.02,.45),0,0,0,'z',32);cyl(cap,.075,.009,mat(color,.03,.36),0,0,.028,'z',32);
+    // Labels on the plate and button assembly; the click target includes the label.
+    plate(g,ref+' · '+label,0,-.159,.006,.397,.077,'#e5e9e5','#1d3240');
+    g.userData.cap=cap;return g;
+   }
+   const startButton=push(0x16864b,-.25,'start','MARCHA','S1'),stopButton=push(0xb73430,.25,'stop','PARO','S0');
+   line(panel,[[0,-.32,-.06],[.01,-.65,-.10],[.04,-.99,-.13]],wireBlack,.022);
+   return {panel,runLamp,startButton,stopButton};
+  }
+  const {panel,runLamp,startButton,stopButton}=makePushStation(scene,-.85,1.16,1.12);
+  const pulses=new Map();
+  function pulseButton(action){const button=action==='start'?startButton:stopButton;pulses.set(button,performance.now())}
   let target=new T.Vector3(.2,1.3,0),radius=10.4,yaw=.50,pitch=.36,doorOpen=true,doorAngle=-1.85,state=observable(),selected=null,outline=null,focusMode='general',autoFitTerminals=false;
   function cameraUpdate(){const frame=cameraFrame({target:target.toArray(),radius,yaw,pitch});target.set(...frame.target);pitch=frame.pitch;camera.position.set(...frame.position);camera.lookAt(target)}
   function zoom(factor){autoFitTerminals=false;radius=clamp(camera.position.distanceTo(target)*factor,1.75,14);cameraUpdate()}
-  function setFov(){camera.fov=focusMode==='detail'||focusMode==='terminals'?27:clamp(39-(camera.aspect-2.6)*4.4,27,39);camera.updateProjectionMatrix()}
+  function setFov(){camera.fov=focusMode==='detail'||focusMode==='terminals'||focusMode==='panel'?27:clamp(39-(camera.aspect-2.6)*4.4,27,39);camera.updateProjectionMatrix()}
   function preset(key){
-   const p={general:[.2,1.35,0,10.4,.50,.36],cabinet:[-2.8,1.77,.02,5.25,.02,.06],terminals:[-2.80,.91,.14,1.85,.01,.055],motor:[3.25,1.0,.93,3.2,.65,.28],belt:[1.7,1.15,0,8.0,.46,.52]}[key];if(!p)return;
+   const p={general:[.2,1.35,0,10.4,.50,.36],cabinet:[-2.8,1.77,.02,5.25,.02,.06],terminals:[-2.80,.91,.14,1.85,.01,.055],motor:[3.25,1.0,.93,3.2,.65,.28],belt:[1.7,1.15,0,8.0,.46,.52],panel:[-.85,1.16,1.32,2.1,.015,.06]}[key];if(!p)return;
    focusMode=key;autoFitTerminals=key==='terminals';target.set(...p.slice(0,3));[radius,yaw,pitch]=p.slice(3);if(key==='cabinet'||key==='terminals')doorOpen=true;setFov();
    if(key==='terminals')radius=Math.max(1.75,2.48/(2*Math.tan(camera.fov*Math.PI/360)*Math.max(.5,camera.aspect)));cameraUpdate();
   }
   function resize(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;r.setSize(w,h,false);camera.aspect=w/h;setFov();if(focusMode==='terminals'&&autoFitTerminals)radius=Math.max(1.75,2.48/(2*Math.tan(camera.fov*Math.PI/360)*Math.max(.5,camera.aspect)));cameraUpdate()}
   const observer=new ResizeObserver(resize);observer.observe(stage);cameraUpdate();hinge.rotation.y=doorAngle;
   function highlight(object){if(outline){scene.remove(outline);outline.geometry.dispose();outline.material.dispose();outline=null}selected=object;if(object){outline=new T.BoxHelper(object,0xe7a526);scene.add(outline)}}
-  function select(id){let object=null;scene.traverse(o=>{if(!object&&o.userData.component===id)object=o});highlight(object);if(!object)return;if(id==='X1'){preset('terminals');return}if(['PS1','PLC','QS1','F2','K1'].includes(id)){doorOpen=true;focusMode='detail';object.getWorldPosition(target);target.z+=.12;radius=id==='PLC'?2.45:2.08;yaw=.015;pitch=.045;setFov();cameraUpdate()}else preset(id==='M1'?'motor':id==='CV-01'?'belt':'general')}
+  function select(id){let object=null;scene.traverse(o=>{if(!object&&o.userData.component===id)object=o});highlight(object);if(!object)return;if(id==='X1'){preset('terminals');return}if(['PS1','PLC','QS1','F2','K1'].includes(id)){doorOpen=true;focusMode='detail';object.getWorldPosition(target);target.z+=.12;radius=id==='PLC'?2.45:2.08;yaw=.015;pitch=.045;setFov();cameraUpdate()}else preset(id==='M1'?'motor':id==='CV-01'?'belt':id==='S0'?'panel':'general')}
   let measuring=false,replaceAnim=null;
   function setMeasuring(on){measuring=on;testStrip.visible=on;for(const {g} of markers.values())g.visible=on;if(on)doorOpen=true;stage.classList.toggle('is-measuring',on)}
   function setProbes(red,black){
@@ -388,7 +442,7 @@ Miki.Motor3D=(()=>{
    const object={S0:stopButton,F2:f2,K1:k1}[id];if(!object)return;
    if(replaceAnim)replaceAnim.object.position.copy(replaceAnim.base);
    replaceAnim={object,base:object.position.clone(),start:performance.now()};
-   preset(id==='S0'?'general':'cabinet');highlight(object);
+   preset(id==='S0'?'panel':'cabinet');highlight(object);
   }
   const visibleObject=o=>{for(let node=o;node;node=node.parent)if(!node.visible||node.userData.ignorePick)return false;return true};
   const ray=new T.Raycaster(),pointer=new T.Vector2();let drag=null;
@@ -399,14 +453,14 @@ Miki.Motor3D=(()=>{
    const hit=ray.intersectObjects(scene.children.filter(o=>o!==outline),true).find(h=>visibleObject(h.object));if(!hit)return;
    let o=hit.object;while(o&&!o.userData.component&&!o.userData.probe)o=o.parent;if(!o)return;
    if(measuring){if(o.userData.probe)onProbe(o.userData.probe,o.userData.portId);else if(o.userData.component)onSelect(o.userData.component);return}
-   if(!o.userData.component)return;highlight(o);onSelect(o.userData.component);if(o.userData.action)onAction(o.userData.action);
+   if(!o.userData.component)return;highlight(o);onSelect(o.userData.component);if(o.userData.action){pulseButton(o.userData.action);onAction(o.userData.action)}
   });
   canvas.addEventListener('pointercancel',()=>{drag=null});canvas.addEventListener('lostpointercapture',()=>{drag=null});canvas.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(e.deltaY*.0012))},{passive:false});
   canvas.addEventListener('keydown',e=>{if(['+','=','-','0','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)){e.preventDefault();if(e.key==='0')preset('general');else if(e.key==='+'||e.key==='=')zoom(.85);else if(e.key==='-')zoom(1.18);else{yaw+=(e.key==='ArrowLeft'?-.13:e.key==='ArrowRight'?.13:0);pitch=Math.max(.06,Math.min(1.43,pitch+(e.key==='ArrowUp'?.09:e.key==='ArrowDown'?-.09:0)));cameraUpdate()}}});
   function light(m,on){m.color.set(on?0x26c882:0x586b72);m.emissive.set(on?0x1dbf72:0x000000);m.emissiveIntensity=on?.8:0}
-  function update(v){state=v;light(psLed,true);qsHandle.rotation.z=v.live?Math.PI/2:0;light(leds.run,true);light(leds.stop,v.stopOk);light(leds.start,v.start);light(leds.q,v.q);stage.dataset.motor=v.motor?'running':'stopped';stage.dataset.order=v.q?'on':'off'}
+  function update(v){state=v;light(psLed,true);light(runLamp,v.motor);qsHandle.rotation.z=v.live?Math.PI/2:0;light(leds.run,true);light(leds.stop,v.stopOk);light(leds.start,v.start);light(leds.q,v.q);stage.dataset.motor=v.motor?'running':'stopped';stage.dataset.order=v.q?'on':'off'}
   let last=performance.now(),travel=0;
-  function tick(now){requestAnimationFrame(tick);const dt=Math.min(.05,(now-last)/1000);last=now;if(!visible()||!stage.getClientRects().length)return;if(state.motor){travel=(travel+dt*.83)%4.25;fan.rotation.z-=dt*12;treads.forEach((o,i)=>o.position.x=-2.15+(i*.16+travel)%4.3);crate.position.x=-1.93+(travel%3.86)}if(replaceAnim){const a=replaceAnim,p=clamp((now-a.start)/1150,0,1);a.object.position.copy(a.base);a.object.position.z+=Math.sin(Math.PI*p)*.42;if(p>=1)replaceAnim=null}doorAngle+=((doorOpen?-1.85:0)-doorAngle)*Math.min(1,dt*8);hinge.rotation.y=doorAngle;outline?.update();r.render(scene,camera)}
+  function tick(now){requestAnimationFrame(tick);const dt=Math.min(.05,(now-last)/1000);last=now;if(!visible()||!stage.getClientRects().length)return;for(const [button,started] of pulses){const t=clamp((now-started)/240,0,1);button.userData.cap.position.z=.054-.030*Math.sin(Math.PI*t);if(t>=1)pulses.delete(button)}if(state.motor){travel=(travel+dt*.83)%4.25;fan.rotation.z-=dt*12;treads.forEach((o,i)=>o.position.x=-2.15+(i*.16+travel)%4.3);crate.position.x=-1.93+(travel%3.86)}if(replaceAnim){const a=replaceAnim,p=clamp((now-a.start)/1150,0,1);a.object.position.copy(a.base);a.object.position.z+=Math.sin(Math.PI*p)*.42;if(p>=1)replaceAnim=null}doorAngle+=((doorOpen?-1.85:0)-doorAngle)*Math.min(1,dt*8);hinge.rotation.y=doorAngle;outline?.update();r.render(scene,camera)}
   requestAnimationFrame(tick);update(state);return {update,resize,preset,zoom,select,setMeasuring,setProbes,replaceComponent,door(){doorOpen=!doorOpen}};
  }
  return {mount,observable,cameraFrame,testTerminals,meterReading,meterModes,meterRanges,cabinetCatalog,physicalPorts,resolvePort,componentPorts};
