@@ -58,6 +58,21 @@ Miki.LevelWorkspace=(()=>{
     host.querySelector('.plant').addEventListener('keydown',e=>{if(['Enter',' '].includes(e.key)&&e.target.closest('[data-component]'))layout.revealComponent(true)});
     const views=Miki.WorkspaceViews.mount(layout,{ids:config,level});layout.connectViews(views);
     if(level<=4){const heading=plant.querySelector('.cardhead');const flag=heading.querySelector('.flag');if(flag)plant.querySelector('.lab-plant-heading').append(flag);heading.hidden=true;}
+    if(level===1){
+      const shell=layout.shell; shell.classList.add('n1-immersive');
+      const toggle=(label,fn)=>{const b=el('button','btn n1-dock-toggle',label);b.type='button';b.onclick=fn;return b};
+      const toolToggle=toggle('Mostrar herramientas',()=>setTools(!shell.classList.contains('n1-tools-open')));
+      const sideToggle=toggle('Ocultar incidencia',()=>setSide(!shell.classList.contains('n1-side-open')));
+      function setTools(on){shell.classList.toggle('n1-tools-open',on);toolToggle.textContent=on?'Ocultar herramientas':'Mostrar herramientas';toolToggle.setAttribute('aria-expanded',String(on))}
+      function setSide(on){shell.classList.toggle('n1-side-open',on);sideToggle.textContent=on?'Ocultar incidencia':'Mostrar incidencia';sideToggle.setAttribute('aria-expanded',String(on))}
+      setTools(false);setSide(matchMedia('(min-width:1050px)').matches);
+      const dock=el('div','n1-dock-controls');dock.append(sideToggle,toolToggle);navigation.append(dock);
+      rail.addEventListener('click',e=>{if(e.target.closest('button'))setTools(true)});
+      const revealTools=layout.revealTools;layout.revealTools=()=>{setTools(true);revealTools()};
+      const revealComponent=layout.revealComponent;layout.revealComponent=(scroll=false)=>{setSide(true);revealComponent(scroll)};
+      host.addEventListener('miki-3d-select',()=>layout.revealComponent(false));
+      // Meter/diagnosis controls continue to be the original nodes; the dock is presentation only.
+    }
     if(level===5)explorer=Miki.FactoryExplorer.mount({exercise:true,initialView:'general',onSelect(id){
       Miki.SortingUI.relate(root,id);layout.revealComponent(true);
     }});
@@ -72,7 +87,7 @@ Miki.LevelWorkspace=(()=>{
     mounted.set(level,{layout,views,workflow,i,status,explorer,root});
   }
   function mountAll(){if(mounted.size)return;for(const level of Miki.Learning.availableLevels())mount(level);document.body.classList.add('lab-common-workspace');const detail=el('details','lab-level-career');detail.append(el('summary','','Carrera, progreso e historial'));const nav=document.querySelector('.courseNav');nav.before(detail);detail.append(nav,document.querySelector('.career'),document.querySelector('.learningMode'));const heading=document.querySelector('.title'),header=document.querySelector('.masthead');header.append(heading);detail.append(header.querySelector('.topmeta'),$('stageLead'),$('stageHelp'));}
-  function activate(level){for(const [n,v] of mounted)if(n!==level)v.views.close();const v=mounted.get(level);if(v)requestAnimationFrame(()=>v.views.setTool(v.activeTool||v.i.scheme))}
+  function activate(level){for(const [n,v] of mounted)if(n!==level)v.views.close();const v=mounted.get(level);if(v)requestAnimationFrame(()=>{v.views.setTool(v.activeTool||v.i.scheme);if(level===1)v.root.querySelector('.plantHost').dispatchEvent(new Event('n1-visible'))})}
   function showTool(level,name){const v=mounted.get(level);if(!v)return;v.activeTool=name;v.views.setTool(name);if(v.last)render(...v.last)}
   function render(s,snapshot){
     const v=mounted.get(s.level);if(!v)return;v.last=[s,snapshot];v.views.setState(snapshot);if(s.level<=4)v.layout.shell.classList.toggle('lab-motor-completed',s.done);if(v.explorer){v.explorer.render(snapshot);const id=v.root.dataset.selectedComponent;if(id)v.explorer.select(id,false);}
