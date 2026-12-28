@@ -116,7 +116,10 @@ Miki.LevelWorkspace=(()=>{
   function showTool(level,name){const v=mounted.get(level);if(!v)return;v.activeTool=name;v.views.setTool(name);v.layout.showN1Tool?.(name);if(v.last)render(...v.last)}
   function render(s,snapshot){
     const v=mounted.get(s.level);if(!v)return;v.last=[s,snapshot];v.views.setState(snapshot);if(s.level<=4)v.layout.shell.classList.toggle('lab-motor-completed',s.done);if(v.explorer){v.explorer.render(snapshot);const id=v.root.dataset.selectedComponent;if(id)v.explorer.select(id,false);}
-    if(s.level===1)v.root.querySelector('.plantHost').dispatchEvent(new CustomEvent('miki-3d-intervention',{detail:{allowed:repairTarget(s),diagnosed:s.diagnosed,repaired:s.repaired}}));
+    if(s.level===1){const host=v.root.querySelector('.plantHost');
+      if(v.meterCase!==s){v.meterCase=s;host.dispatchEvent(new Event('miki-3d-new-case'))}
+      host.dispatchEvent(new CustomEvent('miki-3d-intervention',{detail:{allowed:repairTarget(s),diagnosed:s.diagnosed,repaired:s.repaired}}));
+    }
     const position=$('casePosition'+s.level);if(position.firstChild)position.firstChild.textContent='Caso '+(Miki.Learning.faults(s.level).indexOf(s.fault)+1)+' de 3';
     const prepared=Miki.Intervention.state(s).entered;
     const phase=s.done||s.repaired?3:prepared?2:s.diagnosed||v.activeTool===v.i.diagnose?1:0;

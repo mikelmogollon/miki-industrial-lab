@@ -7,6 +7,18 @@ Miki.Motor3D=(()=>{
   ['supply','24 V'],['local','L+'],['s0in','S0:11'],['s0out','I0.0'],['start','I0.1'],['q','Q0.0'],
   ['f2in','F2:1'],['f2out','F2:2'],['k1out','K1:14'],['motor','M1+'],['zero','0 V']
  ].map(([key,label],i)=>Object.freeze({key,label,number:i+1})));
+ // Display-only instrument: the original measurement button remains the only evidence path.
+ const meterModes=Object.freeze([{key:'off',label:'OFF',name:'Apagado'},{key:'dc',label:'V⎓',name:'Tensión continua'},{key:'ac',label:'V~',name:'Tensión alterna'},{key:'ohm',label:'Ω',name:'Resistencia'},{key:'continuity',label:'♪',name:'Continuidad'},{key:'amp',label:'A',name:'Corriente'}]);
+ const meterRanges=Object.freeze(['auto','20','200']);
+ function meterReading(mode,range,red,black,nodes={}){
+  if(mode==='off')return {display:'—',unit:'',status:'Multímetro apagado',recordable:false};
+  if(mode!=='dc')return {display:'—',unit:'',status:'Modo no simulado: '+(meterModes.find(m=>m.key===mode)?.name||mode)+'. Solo tensión continua de 24 V CC.',recordable:false};
+  if(!red||!black||!testTerminals.some(t=>t.key===red)||!testTerminals.some(t=>t.key===black))return {display:'—',unit:'V',status:'Conecta las dos puntas en X1',recordable:false};
+  if(!Object.hasOwn(nodes,red)||!Object.hasOwn(nodes,black)||!Number.isFinite(nodes[red])||!Number.isFinite(nodes[black]))return {display:'—',unit:'V',status:'Lectura no disponible',recordable:false};
+  const value=nodes[red]-nodes[black];
+  if(range!=='auto'&&Math.abs(value)>Number(range))return {display:'OL',unit:'V',status:'Fuera de rango: selecciona una escala mayor',recordable:false};
+  return {display:value.toFixed(1),unit:'V',status:'Lectura en directo · registra para guardar evidencia',recordable:true,value};
+ }
  const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
  // Limit the target to the workstation and the camera to the hall interior.
  function cameraFrame({target,radius,yaw,pitch}){
@@ -22,6 +34,7 @@ Miki.Motor3D=(()=>{
   const area=svg.parentElement,bar=el('div','motor3d-bar'),stage=el('div','motor3d-stage'),message=el('span','motor3d-message','Vista 2D activa'),tools=el('div','motor3d-tools');
   stage.hidden=true;area.append(stage);host.prepend(bar);let state=observable(),renderer=null,enabled=false,loading=false,wanted=false;
   let measuring=false,probe='red',selected='',intervention={allowed:null,diagnosed:false,repaired:false};
+  let mode='dc',range='auto',placed={red:null,black:null},lastOriginal=null,liveNodes={},lastRecord='';
   const meterBar=el('div','motor3d-meter'),repairBar=el('div','motor3d-repair');
   meterBar.hidden=repairBar.hidden=true;bar.after(repairBar,meterBar);
   meterBar.setAttribute('role','group');meterBar.setAttribute('aria-label','Multímetro en planta 3D');meterBar.title='Bornes de prueba didácticos X1 del modelo de 24 V CC; no son un plano de montaje real.';
@@ -35,14 +48,46 @@ Miki.Motor3D=(()=>{
   btn('−',()=>renderer?.zoom(1.2),tools).setAttribute('aria-label','Alejar cámara 3D');
   btn('+',()=>renderer?.zoom(.83),tools).setAttribute('aria-label','Acercar cámara 3D');
   const measureMode=btn('Medir en 3D',()=>setMeasuring(!measuring),tools);measureMode.setAttribute('aria-pressed','false');
-  const red=btn('Roja · V',()=>setProbe('red'),meterBar),black=btn('Negra · COM',()=>setProbe('black'),meterBar);
+  const instrument=el('div','motor3d-instrument'),panel=el('div','motor3d-instrument-controls'),screen=el('div','motor3d-lcd');
+  instrument.append(el('div','motor3d-brand','MULTÍMETRO DIGITAL'),screen);
+  const screenTop=el('div','motor3d-lcd-top'),readout=el('output','motor3d-reading','—'),unit=el('span','motor3d-unit','V');
+  readout.setAttribute('aria-label','Lectura del multímetro 3D');readout.setAttribute('aria-live','polite');
+  const digits=el('div','motor3d-digits');digits.append(readout,unit);
+  screen.append(screenTop,digits);
+  const rotary=el('div','motor3d-rotary'),dial=el('div','motor3d-dial'),modeGroup=el('div','motor3d-modes');
+  modeGroup.setAttribute('role','group');modeGroup.setAttribute('aria-label','Modo de medición');
+  const modeButtons=new Map();
+  for(const [index,m] of meterModes.entries()){
+   const button=btn(m.label,()=>{mode=m.key;syncMeter()},modeGroup);
+   button.setAttribute('aria-label',m.name);button.title=m.name;modeButtons.set(m.key,button);
+   button.dataset.index=index;
+  }
+  rotary.append(dial,modeGroup);instrument.append(rotary);
+  const jacks=el('div','motor3d-jacks');jacks.append(el('span','motor3d-jack black','COM'),el('span','motor3d-jack red','V Ω'));instrument.append(jacks);
+  const controlsHeader=el('div','motor3d-meter-title','Puntas de prueba · X1');
+  const instructions=el('p','motor3d-meter-instructions','Elige una punta y toca un borne amarillo en el armario. También puedes seleccionarlo aquí.');
+  const probeRow=el('div','motor3d-probe-row');
+  const red=btn('Roja · V',()=>setProbe('red'),probeRow),black=btn('Negra · COM',()=>setProbe('black'),probeRow);
+  red.classList.add('probe-red');black.classList.add('probe-black');
   const pointSelect=el('select','motor3d-point');pointSelect.setAttribute('aria-label','Punto de prueba X1');
   pointSelect.append(new Option('Selecciona un borne X1',''));
   for(const p of testTerminals)pointSelect.append(new Option('X1:'+p.number+' · '+p.label,p.key));
-  pointSelect.onchange=()=>{if(pointSelect.value)choosePoint(pointSelect.value)};
-  const readout=el('output','motor3d-reading','— V');readout.setAttribute('aria-label','Lectura del multímetro 3D');readout.setAttribute('aria-live','polite');
-  const pair=el('span','motor3d-pair');pair.setAttribute('aria-live','polite');
-  meterBar.append(pointSelect);btn('Medir tensión en 3D',()=>{document.getElementById('measureBtn').click();syncMeter()},meterBar);meterBar.append(readout,pair);
+  pointSelect.onchange=()=>{if(pointSelect.value)choosePoint(pointSelect.value);else disconnect(probe)};
+  const disconnectButton=btn('Retirar punta',()=>disconnect(probe),probeRow);
+  const pointRow=el('div','motor3d-point-row');pointRow.append(pointSelect,disconnectButton);
+  const pair=el('div','motor3d-pair');pair.setAttribute('aria-live','polite');
+  const pairRed=el('span','motor3d-pair-red'),pairBlack=el('span','motor3d-pair-black');pair.append(pairRed,pairBlack);
+  const rangeLabel=el('label','motor3d-range-label','Escala CC');
+  const rangeSelect=el('select','motor3d-range');rangeSelect.setAttribute('aria-label','Escala de tensión continua');
+  for(const [value,name] of [['auto','AUTO'],['20','20 V'],['200','200 V']])rangeSelect.append(new Option(name,value));
+  rangeSelect.onchange=()=>{range=rangeSelect.value;syncMeter()};rangeLabel.append(rangeSelect);
+  const actionRow=el('div','motor3d-point-row');
+  const record=btn('Registrar medida',()=>{syncMeter();if(record.disabled)return;document.getElementById('measureBtn').click();lastRecord='Registrada: '+readout.textContent+' V · '+labelPoint(placed.red)+' / '+labelPoint(placed.black);syncMeter()},actionRow);
+  record.classList.add('motor3d-register');actionRow.prepend(rangeLabel);
+  const status=el('div','motor3d-meter-status');status.setAttribute('aria-live','polite');
+  const saved=el('div','motor3d-meter-saved');saved.setAttribute('aria-live','polite');
+  panel.append(controlsHeader,instructions,probeRow,pointRow,pair,actionRow,status,saved);
+  meterBar.append(instrument,panel);
   const repairStatus=el('span','motor3d-repair-status'),repairButton=btn('Sustituir componente seleccionado',()=>{
    if(measuring||!intervention.allowed||selected!==intervention.allowed)return;
    const detail={component:selected,accepted:false};host.dispatchEvent(new CustomEvent('miki-3d-repair-request',{detail}));
@@ -56,25 +101,38 @@ Miki.Motor3D=(()=>{
    repairStatus.textContent=intervention.allowed?(measuring?'Preparación completada · sal de medición y selecciona el componente':selected===intervention.allowed?'Preparación completada · sustitución autorizada':'Preparación completada · selecciona el componente diagnosticado en la fábrica'):'Sigue la preparación de la intervención en Diagnóstico.';
   }
   host.addEventListener('miki-3d-intervention',e=>{intervention=e.detail;refreshRepair()});
+  const labelPoint=k=>{const t=testTerminals.find(t=>t.key===k);return t?'X1:'+t.number+' '+t.label:'Sin conectar'};
+  const showText=(node,value)=>{if(node.textContent!==value)node.textContent=value};
   function syncMeter(){
-   const p=document.getElementById('point'),n=document.getElementById('negative1'),reading=document.getElementById('reading');
-   if(!p||!n||!reading)return;
-   const label=k=>{const a=testTerminals.find(t=>t.key===k);return a?'X1:'+a.number+' '+a.label:k};
-   const summary='Roja: '+label(p.value)+' · Negra: '+label(n.value);
-   if(pair.textContent!==summary)pair.textContent=summary;
-   if(readout.textContent!==reading.textContent)readout.textContent=reading.textContent;
-   pointSelect.value=probe==='red'?p.value:n.value;
-   renderer?.setProbes(p.value,n.value);
+   const p=document.getElementById('point'),n=document.getElementById('negative1');
+   if(!p||!n)return;
+   const originals={red:p.value,black:n.value};
+   if(lastOriginal)for(const side of ['red','black'])if(originals[side]!==lastOriginal[side])placed[side]=originals[side];
+   lastOriginal=originals;
+   const result=meterReading(mode,range,placed.red,placed.black,liveNodes);
+   showText(pairRed,'Roja: '+labelPoint(placed.red));showText(pairBlack,'Negra: '+labelPoint(placed.black));
+   pairRed.dataset.connected=String(!!placed.red);pairBlack.dataset.connected=String(!!placed.black);
+   showText(readout,result.display);showText(unit,result.unit);
+   showText(screenTop,mode==='dc'?'DC · '+(range==='auto'?'AUTO':range+' V'):meterModes.find(m=>m.key===mode)?.label||'');
+   showText(status,result.status);showText(saved,lastRecord);saved.hidden=!lastRecord;
+   screen.dataset.power=String(mode!=='off');screen.dataset.overload=String(result.display==='OL');
+   pointSelect.value=placed[probe]||'';rangeSelect.value=range;rangeSelect.disabled=mode!=='dc';
+   record.disabled=!result.recordable;disconnectButton.disabled=!placed[probe];
+   for(const [key,button] of modeButtons)button.setAttribute('aria-pressed',String(key===mode));
+   dial.style.setProperty('--dial-angle',(-125+meterModes.findIndex(m=>m.key===mode)*50)+'deg');
+   renderer?.setProbes(placed.red,placed.black);
   }
   function setProbe(side,sync=true){probe=side;if(sync){const buttons=document.querySelectorAll('#scheme .probeToggle button');buttons[side==='red'?0:1]?.click()}red.setAttribute('aria-pressed',String(side==='red'));black.setAttribute('aria-pressed',String(side==='black'));syncMeter()}
   document.querySelectorAll('#scheme .probeToggle button').forEach((b,n)=>b.addEventListener('click',()=>setProbe(n?'black':'red',false)));
   function choosePoint(key){
    if(!testTerminals.some(t=>t.key===key))return;
    const select=document.getElementById(probe==='red'?'point':'negative1');
-   if(!select)return;select.value=key;select.dispatchEvent(new Event('change',{bubbles:true}));syncMeter();
+   if(!select)return;placed[probe]=key;if(lastOriginal)lastOriginal[probe]=key;select.value=key;select.dispatchEvent(new Event('change',{bubbles:true}));syncMeter();
   }
+  function disconnect(side){placed[side]=null;syncMeter()}
+  host.addEventListener('miki-3d-new-case',()=>{placed={red:null,black:null};lastOriginal=null;lastRecord='';mode='dc';range='auto';setProbe('red',false)});
   function setMeasuring(on,focus=true){
-   measuring=on;meterBar.hidden=!enabled||!on;measureMode.setAttribute('aria-pressed',String(on));renderer?.setMeasuring(on);
+   measuring=on;meterBar.hidden=!enabled||!on;host.classList.toggle('motor3d-measuring',enabled&&on);measureMode.setAttribute('aria-pressed',String(on));renderer?.setMeasuring(on);
    if(on&&focus)renderer?.preset('terminals');
    setProbe(probe);refreshRepair();
   }
@@ -87,7 +145,7 @@ Miki.Motor3D=(()=>{
    catch(error){show(false);message.textContent=error instanceof TypeError?'No se pudo cargar el módulo 3D. Abre con node preview.cjs y http://127.0.0.1:4191/.':'No se pudo iniciar el render 3D. Puedes continuar en 2D.';console.warn('MIKI 3D:',error)}
    finally{loading=false;b3.disabled=false}
   }
-  return {update(v){state=observable(v);renderer?.update(state);syncMeter()},activate,select(id){selected=id;refreshRepair();if(enabled)renderer?.select(id)}};
+  return {update(v){state=observable(v);liveNodes=Object.fromEntries(testTerminals.filter(t=>Object.hasOwn(v.nodes||{},t.key)).map(t=>[t.key,v.nodes[t.key]]));renderer?.update(state);syncMeter()},activate,select(id){selected=id;refreshRepair();if(enabled)renderer?.select(id)}};
  }
  function build(T,stage,onSelect,onAction,onProbe,visible){
   const scene=new T.Scene();scene.background=new T.Color(0xdce5e9);scene.fog=new T.Fog(0xdce5e9,22,48);
@@ -201,6 +259,17 @@ Miki.Motor3D=(()=>{
    const label=plate(g,t.label,0,t.number%2?.15:-.15,.027,.183,.068,'#263f52','#ffffff');
    markers.set(t.key,{g,m,label});
   }
+  // Probe grips and metal tips are visual overlays, never electrical components or pick targets.
+  const leads={};
+  for(const [side,color] of [['red',0xc93038],['black',0x202c34]]){
+   const g=group(testStrip);g.userData.ignorePick=true;g.visible=false;
+   const grip=mat(color,.04,.64);
+   cyl(g,.013,.105,steel,0,0,.065,'z',12);
+   cyl(g,.027,.12,grip,0,0,.178,'z',16);
+   cyl(g,.04,.025,grip,0,0,.115,'z',16);
+   cyl(g,.018,.055,rubber,0,0,.26,'z',14);
+   leads[side]={g,grip,key:null,cable:null};
+  }
   for(let i=0;i<4;i++){const x=-.45+i*.25;line(cabinet,[[x,2.27,-.07],[x,2.19,-.035],[x+.09,2.09,-.09]], [wireRed,wireBlue,wireBlack,wireBlack][i],.014);line(cabinet,[[x,1.32,-.03],[x,1.21,-.03],[x+.05,1.13,-.10]],[wireRed,wireBlue,wireBlack,wireBlue][i],.016)}
   line(cabinet,[[.40,2.31,-.001],[.40,2.24,-.02],[.55,2.16,-.095]],wireRed,.014);line(cabinet,[[.54,2.31,-.001],[.54,2.23,-.025],[.65,2.16,-.095]],wireBlue,.014);
   for(let i=0;i<8;i++){const x=-.55+i*.13;line(cabinet,[[x,.78,-.056],[x,.70,-.035],[x+.035,.57,-.085]],i%2?wireBlue:wireBlack,.012)}
@@ -221,14 +290,27 @@ Miki.Motor3D=(()=>{
   function select(id){let object=null;scene.traverse(o=>{if(!object&&o.userData.component===id)object=o});highlight(object);if(object)preset(['PLC','QS1','F2','K1'].includes(id)?'cabinet':id==='M1'?'motor':id==='CV-01'?'belt':'general')}
   let measuring=false,replaceAnim=null;
   function setMeasuring(on){measuring=on;testStrip.visible=on;if(on)doorOpen=true;stage.classList.toggle('is-measuring',on)}
-  function setProbes(red,black){for(const [key,{m}] of markers)m.color.set(key===red&&key===black?0x9a6fca:key===red?0xd94343:key===black?0x283641:0xe4b34c)}
+  function setProbes(red,black){
+   for(const [key,{m}] of markers)m.color.set(key===red&&key===black?0x9a6fca:key===red?0xd94343:key===black?0x283641:0xe4b34c);
+   for(const [side,key] of [['red',red],['black',black]]){
+    const l=leads[side],marker=markers.get(key),offset=red===black?(side==='red'?-.017:.017):0;
+    const token=marker?key+':'+offset:null;if(l.key===token)continue;l.key=token;
+    if(l.cable){testStrip.remove(l.cable);l.cable.geometry.dispose();l.cable=null}
+    l.g.visible=!!marker;if(!marker)continue;
+    const x=marker.g.position.x+offset,y=marker.g.position.y,z=marker.g.position.z;
+    l.g.position.set(x,y,z);l.g.rotation.x=.22;
+    const direction=side==='red'?-1:1;
+    const curve=new T.CatmullRomCurve3([new T.Vector3(x,y-.06,z+.29),new T.Vector3(x+direction*.10,y-.18,z+.39),new T.Vector3(x+direction*.25,y-.40,z+.24),new T.Vector3(x+direction*.32,y-.54,z+.16)]);
+    l.cable=new T.Mesh(new T.TubeGeometry(curve,18,.012,8,false),l.grip);l.cable.userData.ignorePick=true;testStrip.add(l.cable);
+   }
+  }
   function replaceComponent(id){
    const object={S0:stopButton,F2:f2,K1:k1}[id];if(!object)return;
    if(replaceAnim)replaceAnim.object.position.copy(replaceAnim.base);
    replaceAnim={object,base:object.position.clone(),start:performance.now()};
    preset(id==='S0'?'general':'cabinet');highlight(object);
   }
-  const visibleObject=o=>{for(let node=o;node;node=node.parent)if(!node.visible)return false;return true};
+  const visibleObject=o=>{for(let node=o;node;node=node.parent)if(!node.visible||node.userData.ignorePick)return false;return true};
   const ray=new T.Raycaster(),pointer=new T.Vector2();let drag=null;
   const canvas=r.domElement;canvas.addEventListener('contextmenu',e=>e.preventDefault());
   canvas.addEventListener('pointerdown',e=>{drag={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false,pan:e.button===2||e.shiftKey};canvas.setPointerCapture(e.pointerId)});
@@ -247,5 +329,5 @@ Miki.Motor3D=(()=>{
   function tick(now){requestAnimationFrame(tick);const dt=Math.min(.05,(now-last)/1000);last=now;if(!visible()||!stage.getClientRects().length)return;if(state.motor){travel=(travel+dt*.83)%4.25;fan.rotation.z-=dt*12;treads.forEach((o,i)=>o.position.x=-2.15+(i*.16+travel)%4.3);crate.position.x=-1.93+(travel%3.86)}if(replaceAnim){const a=replaceAnim,p=clamp((now-a.start)/1150,0,1);a.object.position.copy(a.base);a.object.position.z+=Math.sin(Math.PI*p)*.42;if(p>=1)replaceAnim=null}doorAngle+=((doorOpen?-1.85:0)-doorAngle)*Math.min(1,dt*8);hinge.rotation.y=doorAngle;outline?.update();r.render(scene,camera)}
   requestAnimationFrame(tick);update(state);return {update,resize,preset,zoom,select,setMeasuring,setProbes,replaceComponent,door(){doorOpen=!doorOpen}};
  }
- return {mount,observable,cameraFrame,testTerminals};
+ return {mount,observable,cameraFrame,testTerminals,meterReading,meterModes,meterRanges};
 })();

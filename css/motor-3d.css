@@ -101,3 +101,62 @@
 .n1-immersive.lab-views-ready{--lab-tools-height:clamp(850px,101dvh,1100px)}
 @media(max-width:799px){.n1-immersive.lab-views-ready{--lab-tools-height:clamp(680px,90dvh,900px)}}
 .n1-immersive .lab-station-main .lab-level-plant .motor3d-message{flex-basis:190px}
+
+/* Interactive N1 instrument: live display and the same evidence mechanism as the schematic. */
+.motor3d-meter{display:grid;grid-template-columns:198px minmax(0,1fr);align-items:stretch;gap:12px;padding:8px;background:#edf3f6;border:1px solid #c2d1db}
+.motor3d-instrument{box-sizing:border-box;background:#e4b33b;border:2px solid #b48727;border-radius:12px;padding:7px 8px 5px;color:#142630;box-shadow:inset 0 2px 2px #fff8,0 2px 3px #18364620}
+.motor3d-brand{font-weight:850;font-size:10px;letter-spacing:.065em;margin:0 0 4px 3px}
+.motor3d-lcd{background:#c9d5b9;border:3px solid #384644;border-radius:5px;min-height:53px;padding:3px 8px;color:#24382e;box-shadow:inset 0 1px 5px #3a503855}
+.motor3d-lcd[data-power=false]{background:#9da99a}
+.motor3d-lcd-top{font-weight:800;font-size:10px;line-height:1.15;letter-spacing:.05em}
+.motor3d-digits{display:flex;align-items:baseline;justify-content:flex-end;gap:6px;min-width:0}
+.motor3d-meter .motor3d-reading{font-family:Consolas,'Courier New',monospace;font-size:28px;line-height:1.12;font-weight:800;letter-spacing:.02em;min-width:0;padding:0;background:none;color:#20382b;border:0;text-align:right}
+.motor3d-unit{font-weight:700;font-size:13px}
+.motor3d-lcd[data-overload=true] .motor3d-reading{color:#87452b}
+.motor3d-rotary{display:grid;grid-template-columns:46px 1fr;align-items:center;gap:5px;margin:6px 0}
+.motor3d-dial{width:44px;height:44px;border-radius:50%;border:3px solid #273536;background:linear-gradient(145deg,#596363,#1a2629);box-shadow:0 2px 3px #3f391a66;position:relative;transform:rotate(var(--dial-angle,-75deg));transition:transform .16s ease}
+.motor3d-dial:before{content:'';position:absolute;left:calc(50% - 3px);top:3px;width:6px;height:22px;border-radius:4px;background:#e1e9e9;box-shadow:0 2px 2px #0005}
+.motor3d-modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}
+.motor3d-meter .motor3d-modes button{min-width:0;min-height:27px;font-size:11px;padding:2px 3px;background:#f8e4ae;border:1px solid #a68a48;color:#273d48}
+.motor3d-meter .motor3d-modes button[aria-pressed=true]{background:#263f50;color:#fff;border-color:#263f50}
+.motor3d-jacks{display:flex;justify-content:center;gap:16px}
+.motor3d-jack{font-size:9px;font-weight:800;display:flex;align-items:center;gap:4px}
+.motor3d-jack:before{content:'';display:block;width:12px;height:12px;border:3px solid #28343c;border-radius:50%;background:#151c21}
+.motor3d-jack.red:before{border-color:#bb3039}
+.motor3d-instrument-controls{display:flex;flex-direction:column;justify-content:center;gap:5px;min-width:0}
+.motor3d-meter-title{font-size:14px;font-weight:800;color:#173b53}
+.motor3d-meter-instructions{margin:0;font-size:11px;line-height:1.35;color:#465e6e}
+.motor3d-probe-row,.motor3d-point-row{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.motor3d-meter button.probe-red{color:#91282e;border:1px solid #cb8080;background:#fff3f3}
+.motor3d-meter button.probe-red[aria-pressed=true]{color:white;background:#ad343e;border-color:#ad343e}
+.motor3d-meter button.probe-black{color:#263641;border:1px solid #899aa6;background:#f4f6f7}
+.motor3d-meter button.probe-black[aria-pressed=true]{color:#fff;background:#293b47;border-color:#293b47}
+.motor3d-point-row .motor3d-point{max-width:none;flex:1 1 165px;min-width:0}
+.motor3d-point-row>button{flex-shrink:0}
+.motor3d-meter .motor3d-pair{display:flex;flex-wrap:wrap;gap:5px;flex:0 1 auto}
+.motor3d-pair>span{display:inline-flex;align-items:center;gap:5px;padding:3px 6px;border-radius:4px;background:#fff;color:#445563;border:1px solid #cbd6de;white-space:normal;font-size:11px;font-weight:650}
+.motor3d-pair>span:before{content:'';width:8px;height:8px;border:1px solid currentColor;border-radius:50%;flex:none}
+.motor3d-pair-red[data-connected=true]{color:#9e2931;border-color:#cf979a}
+.motor3d-pair-black[data-connected=true]{color:#243641;border-color:#8f9ea8}
+.motor3d-pair>span[data-connected=true]:before{background:currentColor}
+.motor3d-range-label{display:flex;align-items:center;gap:5px;color:#405d70;font-size:11px;font-weight:700}
+.motor3d-meter .motor3d-range{font-size:12px;min-height:31px;margin:0;padding:4px}
+.motor3d-meter .motor3d-register:not(:disabled){background:#194e72;color:#fff;border-color:#194e72}
+.motor3d-meter-status,.motor3d-meter-saved{font-size:11px;line-height:1.35;color:#405e73}
+.motor3d-meter-saved{color:#216743;font-weight:700}
+.motor3d-meter-saved[hidden]{display:none}
+.n1-immersive .lab-station-main>.lab-level-plant:has(.motor3d-measuring){height:max(var(--lab-plant-height),660px);min-height:660px}
+.n1-immersive .lab-station-main>.lab-level-plant:has(.motor3d-measuring) .plant{min-height:280px!important}
+@media(max-width:700px){
+ .motor3d-meter{grid-template-columns:160px minmax(0,1fr);gap:7px;padding:6px}
+ .motor3d-instrument{padding:5px}
+ .motor3d-meter .motor3d-modes button{padding-inline:1px}
+ .motor3d-rotary{grid-template-columns:38px 1fr}
+ .motor3d-dial{width:36px;height:36px}
+ .motor3d-dial:before{height:16px}
+}
+@media(max-width:455px){
+ .motor3d-meter{grid-template-columns:1fr}
+ .motor3d-instrument{max-width:235px;justify-self:center;width:100%}
+ .n1-immersive .lab-station-main>.lab-level-plant:has(.motor3d-measuring){height:max(var(--lab-plant-height),825px);min-height:825px}
+}
