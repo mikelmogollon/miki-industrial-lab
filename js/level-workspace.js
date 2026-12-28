@@ -88,6 +88,14 @@ Miki.LevelWorkspace=(()=>{
       const revealPlant=layout.revealPlant;layout.revealPlant=()=>{setTools(false);revealPlant()};
       const revealComponent=layout.revealComponent;layout.revealComponent=(scroll=false)=>{setSide(true);revealComponent(scroll)};
       host.addEventListener('miki-3d-select',()=>layout.revealComponent(false));
+      // Reuse the same live scheme, sheet selector, relations and point locator.
+      host.addEventListener('miki-3d-scheme-request',e=>{
+        const {relation,sheet,key}=e.detail;views.close();Miki.UI.tab(1,i.scheme);layout.revealTools();
+        const scheme=$(i.scheme),select=scheme.querySelector('.schematic-relations select');
+        if(sheet)scheme.dispatchEvent(new CustomEvent('n1-sheet-change',{detail:sheet}));
+        if(select){select.value=relation;select.dispatchEvent(new Event('change',{bubbles:true}))}
+        if(key)requestAnimationFrame(()=>Miki.DiagnosticDesk.locate(1,key,{persistent:true}));
+      });
       // A replacement is merely another interface for the authorized original repair.
       host.addEventListener('miki-3d-repair-request',e=>{
         const state=mounted.get(1)?.last?.[0],target=state&&repairTarget(state);

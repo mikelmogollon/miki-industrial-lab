@@ -160,3 +160,17 @@
  .motor3d-instrument{max-width:235px;justify-self:center;width:100%}
  .n1-immersive .lab-station-main>.lab-level-plant:has(.motor3d-measuring){height:max(var(--lab-plant-height),825px);min-height:825px}
 }
+
+/* Cabinet identification and the physical-to-schematic bridge, scoped to N1. */
+.motor3d-component-menu{min-height:31px;max-width:210px;width:auto;min-width:0;padding:4px 7px;font-size:12px;color:#23455a;border:1px solid #c1d1dc;background:white;border-radius:5px;margin:0}
+.n1-cabinet-ficha{display:grid;gap:7px;border-top:1px solid #cbd9e1;padding-top:8px;margin-top:8px}
+.n1-cabinet-ficha[hidden]{display:none!important}
+.n1-cabinet-terminal-title{font-size:12px;color:#173b53;text-transform:none}
+.n1-cabinet-ports,.n1-cabinet-actions{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.n1-cabinet-ports button{min-height:34px;background:#fff9e8;border:1px solid #d0ad60;color:#604c20;font-size:11px;font-weight:700}
+.n1-cabinet-ports button:hover{background:#f4df9b;border-color:#96732e}
+.n1-cabinet-actions button{min-height:32px;font-size:11px;color:#fff;background:#194e72;border-color:#194e72}
+.n1-cabinet-actions button:first-child{color:#194e72;background:#eef5f9;border-color:#b7cbd7}
+.motor3d-meter .motor3d-point{max-width:none}
+@media(max-width:700px){.motor3d-component-menu{max-width:100%;flex:1 1 155px}}
+.n1-immersive .lab-station-side>.lab-station-component[open]:has(.plant-component-info:not(.hidden) .n1-cabinet-ficha:not([hidden])){order:-1}

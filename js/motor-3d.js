@@ -7,13 +7,34 @@ Miki.Motor3D=(()=>{
   ['supply','24 V'],['local','L+'],['s0in','S0:11'],['s0out','I0.0'],['start','I0.1'],['q','Q0.0'],
   ['f2in','F2:1'],['f2out','F2:2'],['k1out','K1:14'],['motor','M1+'],['zero','0 V']
  ].map(([key,label],i)=>Object.freeze({key,label,number:i+1})));
+ // Physical ports refer exclusively to the original model nodes. Each position has its own identity.
+ const cabinetCatalog=Object.freeze({
+  PS1:{name:'PS1 · Fuente de alimentación',description:'Proporciona los 24 V CC ideales de la instalación. La fuente y la CPU están aguas arriba del seccionamiento local.',sheet:'control',point:'supply'},
+  PLC:{name:'PLC · Unidad de control',description:'Lee I0.0 (paro) e I0.1 (marcha) y emite Q0.0. Los indicadores describen las señales, no el estado interno de los componentes.',sheet:'control',point:'q',relation:'PLC'},
+  QS1:{name:'QS1 · Seccionador local',description:'Separa la alimentación local de mando y potencia. La fuente PS1 y la alimentación de la CPU siguen disponibles.',sheet:'control',point:'local',relation:'QS1'},
+  F2:{name:'F2 · Portafusible de potencia',description:'Protección de la rama del motor. El portafusible no indica visualmente si el fusible está abierto.',sheet:'power',point:'f2in',relation:'F2'},
+  K1:{name:'K1 · Relé de mando',description:'La bobina A1/A2 recibe la orden del PLC; el contacto 13/14 gobierna el paso de corriente al motor. Es el mismo componente en mando y potencia.',sheet:'control',point:'q',relation:'K1'},
+  X1:{name:'X1 · Regleta de prueba',description:'Once puntos didácticos identificados con sus nodos y un borne PE separado, sin medida disponible. No es un plano de cableado para una instalación real.',sheet:'control',point:'supply'},
+  M1:{name:'M1 · Motor de la cinta',description:'Transforma la alimentación de potencia en movimiento. Mide su alimentación desde X1.',sheet:'power',point:'motor',relation:'M1'},
+  S0:{name:'S0 / S1 · Mando de la cinta',description:'S0 es el contacto de paro NC y S1 el de marcha NO; sus puntos de ensayo están en X1.',sheet:'control',point:'s0out',relation:'S0'}
+ });
+ const physicalPorts=Object.freeze([
+  ['PS1:+','PS1','supply','+24 V'],['PS1:M','PS1','zero','M / 0 V'],
+  ['PLC:L+','PLC','supply','L+ CPU'],['PLC:M','PLC','zero','M'],['PLC:I0.0','PLC','s0out','I0.0'],['PLC:I0.1','PLC','start','I0.1'],['PLC:Q0.0','PLC','q','Q0.0'],
+  ['QS1:1','QS1','supply','1 / entrada'],['QS1:2','QS1','local','2 / salida'],
+  ['F2:1','F2','f2in','1 / entrada'],['F2:2','F2','f2out','2 / salida'],
+  ['K1:A1','K1','q','A1'],['K1:A2','K1','zero','A2'],['K1:13','K1','f2out','13'],['K1:14','K1','k1out','14']
+ ].map(([id,component,key,label])=>Object.freeze({id,component,key,label})));
+ const portById=new Map(physicalPorts.map(p=>[p.id,p]));
+ function resolvePort(key,id){const p=portById.get(id);if(p&&p.key===key)return p;const t=testTerminals.find(t=>t.key===key);return t?{id:key,component:'X1',key,label:'X1:'+t.number+' · '+t.label}:null}
+ function componentPorts(id){if(id==='X1')return testTerminals.map(t=>resolvePort(t.key,t.key));if(id==='S0')return ['s0in','s0out','start','zero'].map(k=>resolvePort(k,k));if(id==='M1')return ['motor','zero'].map(k=>resolvePort(k,k));return physicalPorts.filter(p=>p.component===id)}
  // Display-only instrument: the original measurement button remains the only evidence path.
  const meterModes=Object.freeze([{key:'off',label:'OFF',name:'Apagado'},{key:'dc',label:'V⎓',name:'Tensión continua'},{key:'ac',label:'V~',name:'Tensión alterna'},{key:'ohm',label:'Ω',name:'Resistencia'},{key:'continuity',label:'♪',name:'Continuidad'},{key:'amp',label:'A',name:'Corriente'}]);
  const meterRanges=Object.freeze(['auto','20','200']);
  function meterReading(mode,range,red,black,nodes={}){
   if(mode==='off')return {display:'—',unit:'',status:'Multímetro apagado',recordable:false};
   if(mode!=='dc')return {display:'—',unit:'',status:'Modo no simulado: '+(meterModes.find(m=>m.key===mode)?.name||mode)+'. Solo tensión continua de 24 V CC.',recordable:false};
-  if(!red||!black||!testTerminals.some(t=>t.key===red)||!testTerminals.some(t=>t.key===black))return {display:'—',unit:'V',status:'Conecta las dos puntas en X1',recordable:false};
+  if(!red||!black||!testTerminals.some(t=>t.key===red)||!testTerminals.some(t=>t.key===black))return {display:'—',unit:'V',status:'Conecta las dos puntas en los puntos de medida',recordable:false};
   if(!Object.hasOwn(nodes,red)||!Object.hasOwn(nodes,black)||!Number.isFinite(nodes[red])||!Number.isFinite(nodes[black]))return {display:'—',unit:'V',status:'Lectura no disponible',recordable:false};
   const value=nodes[red]-nodes[black];
   if(range!=='auto'&&Math.abs(value)>Number(range))return {display:'OL',unit:'V',status:'Fuera de rango: selecciona una escala mayor',recordable:false};
@@ -34,7 +55,7 @@ Miki.Motor3D=(()=>{
   const area=svg.parentElement,bar=el('div','motor3d-bar'),stage=el('div','motor3d-stage'),message=el('span','motor3d-message','Vista 2D activa'),tools=el('div','motor3d-tools');
   stage.hidden=true;area.append(stage);host.prepend(bar);let state=observable(),renderer=null,enabled=false,loading=false,wanted=false;
   let measuring=false,probe='red',selected='',intervention={allowed:null,diagnosed:false,repaired:false};
-  let mode='dc',range='auto',placed={red:null,black:null},lastOriginal=null,liveNodes={},lastRecord='';
+  let mode='dc',range='auto',placed={red:null,black:null},locations={red:null,black:null},lastOriginal=null,liveNodes={},lastRecord='';
   const meterBar=el('div','motor3d-meter'),repairBar=el('div','motor3d-repair');
   meterBar.hidden=repairBar.hidden=true;bar.after(repairBar,meterBar);
   meterBar.setAttribute('role','group');meterBar.setAttribute('aria-label','Multímetro en planta 3D');meterBar.title='Bornes de prueba didácticos X1 del modelo de 24 V CC; no son un plano de montaje real.';
@@ -47,6 +68,11 @@ Miki.Motor3D=(()=>{
   btn('Abrir / cerrar armario',()=>renderer?.door(),tools);
   btn('−',()=>renderer?.zoom(1.2),tools).setAttribute('aria-label','Alejar cámara 3D');
   btn('+',()=>renderer?.zoom(.83),tools).setAttribute('aria-label','Acercar cámara 3D');
+  const cabinetMenu=el('select','motor3d-component-menu');cabinetMenu.setAttribute('aria-label','Componente 3D del cuadro');
+  cabinetMenu.append(new Option('Componentes del cuadro',''));
+  for(const id of ['PS1','PLC','QS1','F2','K1','X1'])cabinetMenu.append(new Option(cabinetCatalog[id].name,id));
+  cabinetMenu.onchange=()=>{if(cabinetMenu.value)selectedComponent(cabinetMenu.value)};
+  tools.append(cabinetMenu);
   const measureMode=btn('Medir en 3D',()=>setMeasuring(!measuring),tools);measureMode.setAttribute('aria-pressed','false');
   const instrument=el('div','motor3d-instrument'),panel=el('div','motor3d-instrument-controls'),screen=el('div','motor3d-lcd');
   instrument.append(el('div','motor3d-brand','MULTÍMETRO DIGITAL'),screen);
@@ -64,15 +90,20 @@ Miki.Motor3D=(()=>{
   }
   rotary.append(dial,modeGroup);instrument.append(rotary);
   const jacks=el('div','motor3d-jacks');jacks.append(el('span','motor3d-jack black','COM'),el('span','motor3d-jack red','V Ω'));instrument.append(jacks);
-  const controlsHeader=el('div','motor3d-meter-title','Puntas de prueba · X1');
-  const instructions=el('p','motor3d-meter-instructions','Elige una punta y toca un borne amarillo en el armario. También puedes seleccionarlo aquí.');
+  const controlsHeader=el('div','motor3d-meter-title','Puntas de prueba · componentes y X1');
+  const instructions=el('p','motor3d-meter-instructions','Elige una punta y toca un terminal de prueba ámbar del componente o de X1. También puedes usar la lista.');
   const probeRow=el('div','motor3d-probe-row');
   const red=btn('Roja · V',()=>setProbe('red'),probeRow),black=btn('Negra · COM',()=>setProbe('black'),probeRow);
   red.classList.add('probe-red');black.classList.add('probe-black');
-  const pointSelect=el('select','motor3d-point');pointSelect.setAttribute('aria-label','Punto de prueba X1');
-  pointSelect.append(new Option('Selecciona un borne X1',''));
-  for(const p of testTerminals)pointSelect.append(new Option('X1:'+p.number+' · '+p.label,p.key));
-  pointSelect.onchange=()=>{if(pointSelect.value)choosePoint(pointSelect.value);else disconnect(probe)};
+  const pointSelect=el('select','motor3d-point');pointSelect.setAttribute('aria-label','Punto de prueba X1 o componente');
+  pointSelect.append(new Option('Selecciona un punto de medida',''));
+  const x1Group=el('optgroup');x1Group.label='Regleta X1';
+  for(const p of testTerminals)x1Group.append(new Option('X1:'+p.number+' · '+p.label,p.key));pointSelect.append(x1Group);
+  for(const id of ['PS1','PLC','QS1','F2','K1']){
+   const g=el('optgroup');g.label=cabinetCatalog[id].name;
+   for(const p of componentPorts(id))g.append(new Option(p.id+' · '+p.label,p.id));pointSelect.append(g);
+  }
+  pointSelect.onchange=()=>{const id=pointSelect.value;if(id){const p=portById.get(id);if(p)renderer?.select(p.component);else renderer?.preset('terminals');choosePoint(p?.key||id,id)}else disconnect(probe)};
   const disconnectButton=btn('Retirar punta',()=>disconnect(probe),probeRow);
   const pointRow=el('div','motor3d-point-row');pointRow.append(pointSelect,disconnectButton);
   const pair=el('div','motor3d-pair');pair.setAttribute('aria-live','polite');
@@ -82,7 +113,7 @@ Miki.Motor3D=(()=>{
   for(const [value,name] of [['auto','AUTO'],['20','20 V'],['200','200 V']])rangeSelect.append(new Option(name,value));
   rangeSelect.onchange=()=>{range=rangeSelect.value;syncMeter()};rangeLabel.append(rangeSelect);
   const actionRow=el('div','motor3d-point-row');
-  const record=btn('Registrar medida',()=>{syncMeter();if(record.disabled)return;document.getElementById('measureBtn').click();lastRecord='Registrada: '+readout.textContent+' V · '+labelPoint(placed.red)+' / '+labelPoint(placed.black);syncMeter()},actionRow);
+  const record=btn('Registrar medida',()=>{syncMeter();if(record.disabled)return;document.getElementById('measureBtn').click();lastRecord='Registrada: '+readout.textContent+' V · '+labelPoint(placed.red,locations.red)+' / '+labelPoint(placed.black,locations.black);syncMeter()},actionRow);
   record.classList.add('motor3d-register');actionRow.prepend(rangeLabel);
   const status=el('div','motor3d-meter-status');status.setAttribute('aria-live','polite');
   const saved=el('div','motor3d-meter-saved');saved.setAttribute('aria-live','polite');
@@ -101,43 +132,43 @@ Miki.Motor3D=(()=>{
    repairStatus.textContent=intervention.allowed?(measuring?'Preparación completada · sal de medición y selecciona el componente':selected===intervention.allowed?'Preparación completada · sustitución autorizada':'Preparación completada · selecciona el componente diagnosticado en la fábrica'):'Sigue la preparación de la intervención en Diagnóstico.';
   }
   host.addEventListener('miki-3d-intervention',e=>{intervention=e.detail;refreshRepair()});
-  const labelPoint=k=>{const t=testTerminals.find(t=>t.key===k);return t?'X1:'+t.number+' '+t.label:'Sin conectar'};
+  const labelPoint=(key,id)=>{const p=resolvePort(key,id);return p?(p.component==='X1'?p.label:p.id+' · '+p.label):'Sin conectar'};
   const showText=(node,value)=>{if(node.textContent!==value)node.textContent=value};
   function syncMeter(){
    const p=document.getElementById('point'),n=document.getElementById('negative1');
    if(!p||!n)return;
    const originals={red:p.value,black:n.value};
-   if(lastOriginal)for(const side of ['red','black'])if(originals[side]!==lastOriginal[side])placed[side]=originals[side];
+   if(lastOriginal)for(const side of ['red','black'])if(originals[side]!==lastOriginal[side]){placed[side]=originals[side];locations[side]=originals[side]}
    lastOriginal=originals;
    const result=meterReading(mode,range,placed.red,placed.black,liveNodes);
-   showText(pairRed,'Roja: '+labelPoint(placed.red));showText(pairBlack,'Negra: '+labelPoint(placed.black));
+   showText(pairRed,'Roja: '+labelPoint(placed.red,locations.red));showText(pairBlack,'Negra: '+labelPoint(placed.black,locations.black));
    pairRed.dataset.connected=String(!!placed.red);pairBlack.dataset.connected=String(!!placed.black);
    showText(readout,result.display);showText(unit,result.unit);
    showText(screenTop,mode==='dc'?'DC · '+(range==='auto'?'AUTO':range+' V'):meterModes.find(m=>m.key===mode)?.label||'');
    showText(status,result.status);showText(saved,lastRecord);saved.hidden=!lastRecord;
    screen.dataset.power=String(mode!=='off');screen.dataset.overload=String(result.display==='OL');
-   pointSelect.value=placed[probe]||'';rangeSelect.value=range;rangeSelect.disabled=mode!=='dc';
+   pointSelect.value=locations[probe]||'';rangeSelect.value=range;rangeSelect.disabled=mode!=='dc';
    record.disabled=!result.recordable;disconnectButton.disabled=!placed[probe];
    for(const [key,button] of modeButtons)button.setAttribute('aria-pressed',String(key===mode));
    dial.style.setProperty('--dial-angle',(-125+meterModes.findIndex(m=>m.key===mode)*50)+'deg');
-   renderer?.setProbes(placed.red,placed.black);
+   renderer?.setProbes(locations.red,locations.black);
   }
   function setProbe(side,sync=true){probe=side;if(sync){const buttons=document.querySelectorAll('#scheme .probeToggle button');buttons[side==='red'?0:1]?.click()}red.setAttribute('aria-pressed',String(side==='red'));black.setAttribute('aria-pressed',String(side==='black'));syncMeter()}
   document.querySelectorAll('#scheme .probeToggle button').forEach((b,n)=>b.addEventListener('click',()=>setProbe(n?'black':'red',false)));
-  function choosePoint(key){
-   if(!testTerminals.some(t=>t.key===key))return;
+  function choosePoint(key,id=key){
+   const p=resolvePort(key,id);if(!p)return;
    const select=document.getElementById(probe==='red'?'point':'negative1');
-   if(!select)return;placed[probe]=key;if(lastOriginal)lastOriginal[probe]=key;select.value=key;select.dispatchEvent(new Event('change',{bubbles:true}));syncMeter();
+   if(!select)return;placed[probe]=key;locations[probe]=p.id;if(lastOriginal)lastOriginal[probe]=key;select.value=key;select.dispatchEvent(new Event('change',{bubbles:true}));syncMeter();
   }
-  function disconnect(side){placed[side]=null;syncMeter()}
-  host.addEventListener('miki-3d-new-case',()=>{placed={red:null,black:null};lastOriginal=null;lastRecord='';mode='dc';range='auto';setProbe('red',false)});
+  function disconnect(side){placed[side]=null;locations[side]=null;syncMeter()}
+  host.addEventListener('miki-3d-new-case',()=>{placed={red:null,black:null};locations={red:null,black:null};lastOriginal=null;lastRecord='';mode='dc';range='auto';setProbe('red',false)});
   function setMeasuring(on,focus=true){
    measuring=on;meterBar.hidden=!enabled||!on;host.classList.toggle('motor3d-measuring',enabled&&on);measureMode.setAttribute('aria-pressed',String(on));renderer?.setMeasuring(on);
    if(on&&focus)renderer?.preset('terminals');
    setProbe(probe);refreshRepair();
   }
-  function selectedComponent(id){selected=id;refreshRepair();onSelect(id)}
-  function show(on){enabled=on;stage.hidden=!on;host.classList.toggle('motor3d-active',on);b2.setAttribute('aria-pressed',String(!on));b3.setAttribute('aria-pressed',String(on));tools.hidden=!on;message.textContent=on?'Arrastra para girar · rueda para zoom · botón derecho para desplazar':'Vista 2D activa';setMeasuring(on&&measuring,false);refreshRepair();if(on)renderer?.resize()}
+  function selectedComponent(id){selected=id;cabinetMenu.value=cabinetCatalog[id]&&['PS1','PLC','QS1','F2','K1','X1'].includes(id)?id:'';renderer?.select(id);refreshRepair();onSelect(id)}
+  function show(on){enabled=on;stage.hidden=!on;host.classList.toggle('motor3d-active',on);b2.setAttribute('aria-pressed',String(!on));b3.setAttribute('aria-pressed',String(on));tools.hidden=!on;message.textContent=on?'Arrastra para girar · rueda para zoom · botón derecho para desplazar':'Vista 2D activa';setMeasuring(on&&measuring,false);refreshRepair();host.dispatchEvent(new CustomEvent('miki-3d-view',{detail:{active:on}}));if(on)renderer?.resize()}
   async function activate(on){
    wanted=on;if(!on){show(false);return}if(renderer){show(true);return}if(loading)return;
    loading=true;b3.disabled=true;message.textContent='Cargando escena 3D…';
@@ -145,7 +176,7 @@ Miki.Motor3D=(()=>{
    catch(error){show(false);message.textContent=error instanceof TypeError?'No se pudo cargar el módulo 3D. Abre con node preview.cjs y http://127.0.0.1:4191/.':'No se pudo iniciar el render 3D. Puedes continuar en 2D.';console.warn('MIKI 3D:',error)}
    finally{loading=false;b3.disabled=false}
   }
-  return {update(v){state=observable(v);liveNodes=Object.fromEntries(testTerminals.filter(t=>Object.hasOwn(v.nodes||{},t.key)).map(t=>[t.key,v.nodes[t.key]]));renderer?.update(state);syncMeter()},activate,select(id){selected=id;refreshRepair();if(enabled)renderer?.select(id)}};
+  return {update(v){state=observable(v);liveNodes=Object.fromEntries(testTerminals.filter(t=>Object.hasOwn(v.nodes||{},t.key)).map(t=>[t.key,v.nodes[t.key]]));renderer?.update(state);syncMeter()},activate,select(id){selected=id;cabinetMenu.value=cabinetCatalog[id]&&['PS1','PLC','QS1','F2','K1','X1'].includes(id)?id:'';refreshRepair();if(enabled)renderer?.select(id)},measureComponent(id){if(!enabled)return;setMeasuring(true,false);renderer?.select(id);if(id==='M1'||id==='S0')renderer?.preset('terminals')},connectPort(key,id){if(!enabled)return;setMeasuring(true,false);const p=resolvePort(key,id);if(p){renderer?.select(p.component);choosePoint(key,p.id)}}};
  }
  function build(T,stage,onSelect,onAction,onProbe,visible){
   const scene=new T.Scene();scene.background=new T.Color(0xdce5e9);scene.fog=new T.Fog(0xdce5e9,22,48);
@@ -163,7 +194,7 @@ Miki.Motor3D=(()=>{
   function cyl(parent,rad,len,m,x,y,z,axis='z',segments=32){const o=shape(parent,new T.CylinderGeometry(rad,rad,len,segments),m,x,y,z);if(axis==='z')o.rotation.x=Math.PI/2;if(axis==='x')o.rotation.z=Math.PI/2;return o}
   function line(parent,points,m,radius=.022){return shape(parent,new T.TubeGeometry(new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p))),Math.max(12,points.length*7),radius,6,false),m,0,0,0)}
   function plate(parent,text,x,y,z,w=.8,h=.22,bg='#203a4d',fg='#ffffff'){
-   const canvas=document.createElement('canvas');canvas.width=512;canvas.height=128;const ctx=canvas.getContext('2d');ctx.fillStyle=bg;ctx.fillRect(0,0,512,128);ctx.font='bold 51px Segoe UI, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=fg;ctx.fillText(text,256,64,480);
+   const canvas=document.createElement('canvas');canvas.height=192;canvas.width=Math.max(128,Math.min(1536,Math.round(canvas.height*w/h)));const ctx=canvas.getContext('2d');ctx.fillStyle=bg;ctx.fillRect(0,0,canvas.width,canvas.height);ctx.font='bold 124px Segoe UI, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=fg;ctx.fillText(text,canvas.width/2,canvas.height/2,canvas.width*.91);
    const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;const p=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:tex}));p.position.set(x,y,z);parent.add(p);return p
   }
   function warningSign(parent,x,y,z){
@@ -220,76 +251,125 @@ Miki.Motor3D=(()=>{
   cyl(fan,.08,.04,steel,0,0,.04);for(let i=0;i<7;i++)cyl(motor,.008,.53,dark,0, (i-3)*.07,.65,'x',8);
   plate(motor,'M1',0,-.39,.66,.48,.16);
   // Cabinet with mounting backplate, DIN rails, slotted ducts and fixed routing.
+  // Electrical enclosure: one dedicated backplate, distinct silhouettes and permanent references.
   const cabinet=group(scene,-2.8,0,-.05);cabinet.scale.set(1.13,1.04,1);
-  box(cabinet,1.83,.15,.87,dark,0,.24,0);box(cabinet,1.78,2.74,.06,steel,0,1.68,-.43);
-  for(const x of [-.86,.86])box(cabinet,.07,2.74,.88,steel,x,1.68,0);
-  for(const y of [.34,3.02])box(cabinet,1.78,.07,.88,steel,0,y,0);
-  box(cabinet,1.62,2.59,.055,mat(0xd2d8d6,.22),0,1.68,-.37);
-  function duct(x,y,w,h){box(cabinet,w,h,.16,white,x,y,-.235);const vertical=h>w,n=Math.floor((vertical?h:w)/.105);for(let i=0;i<n;i++){const pos=(i-(n-1)/2)*.105;box(cabinet,vertical?w*.78:.032,vertical?.032:h*.78,.025,rail,x+(vertical?0:pos),y+(vertical?pos:0),-.142)}}
-  duct(-.72,1.68,.18,2.48);duct(.72,1.68,.18,2.48);duct(0,2.08,1.43,.17);duct(0,1.13,1.43,.17);duct(0,.57,1.43,.17);
-  for(const y of [2.52,1.65,.88])box(cabinet,1.42,.09,.065,rail,0,y,-.27);
-  const plc=group(cabinet,-.19,2.54,-.22,'PLC');plc.scale.x=.84;box(plc,1.03,.56,.34,dark);box(plc,.71,.37,.03,black,-.05,.03,.184);plate(plc,'PLC / CPU',-.04,.15,.205,.65,.13);
-  function lamp(parent,x,y,z){const m=new T.MeshStandardMaterial({color:0x5d6e72,emissive:0x000000,roughness:.36});cyl(parent,.038,.025,m,x,y,z);return m}
-  const leds={run:lamp(plc,-.30,-.04,.21),stop:lamp(plc,-.07,-.04,.21),start:lamp(plc,.13,-.04,.21),q:lamp(plc,.33,-.04,.21)};
-  plate(plc,'RUN    I0.0    I0.1    Q0.0',.01,-.17,.205,.98,.12,'#233c4d');
-  for(let i=0;i<8;i++){box(plc,.06,.08,.055,steel,-.39+i*.108,-.27,.13);box(plc,.06,.08,.055,steel,-.39+i*.108,.27,.13)}
-  // 24 V source: visually distinct from CPU, fixed supply upstream of QS1.
-  const ps=group(cabinet,.47,2.54,-.22);
-  box(ps,.30,.55,.31,mat(0xd3ddd9,.12,.61));box(ps,.27,.10,.045,dark,0,.18,.17);
-  plate(ps,'24 V',0,.18,.196,.24,.09);for(let n=0;n<6;n++)box(ps,.20,.018,.02,black,0,.075-n*.04,.17);
-  box(ps,.24,.12,.08,rail,0,-.22,.13);
-  for(const x of [-.07,.07]){cyl(ps,.028,.02,black,x,-.22,.181);cyl(ps,.015,.022,steel,x,-.22,.194)}
-  plate(ps,'FUENTE',0,-.12,.195,.25,.07,'#e1e9e9','#2b4959');
-  for(const x of [-.43,-.11,.22])box(plc,.19,.085,.025,mat(0xcedade),x,-.285,.185);
-  for(let n=0;n<5;n++)box(plc,.014,.29,.026,rail,.47,-.015,.181+n*.004);
-  for(const x of [-.45,-.26,-.07,.12,.31])box(plc,.11,.015,.025,black,x,.255,.183);
-
-  function module(id,x,width){const g=group(cabinet,x,1.63,-.19,id);box(g,width,.58,.35,white);box(g,width*.7,.21,.03,black,0,.03,.19);plate(g,id,0,-.19,.196,width*.94,.13);for(const y of [-.25,.25])for(const a of [-.09,.09]){cyl(g,.032,.015,rail,a,y,.196);box(g,.035,.008,.01,dark,a,y,.207)}return g}
-  const qs=module('QS1',-.44,.36);box(qs,.29,.22,.035,mat(0xd9e1e4),0,.035,.214);cyl(qs,.096,.048,dark,0,.035,.237);box(qs,.045,.147,.05,black,0,.035,.267);plate(qs,'0 / I',0,.16,.241,.20,.07,'#e0e6e8','#263e4d');
-  const f2=module('F2',-.01,.31);box(f2,.21,.23,.045,mat(0xe4e9e8),0,.03,.219);box(f2,.13,.16,.055,dark,0,.045,.251);box(f2,.11,.035,.04,steel,0,.097,.285);plate(f2,'FUSIBLE',0,.17,.225,.25,.07,'#e0e6e8','#263e4d');
-  const k1=module('K1',.43,.41);box(k1,.34,.29,.045,dark,0,.055,.212);box(k1,.24,.11,.065,blue,0,.06,.24);for(const x of [-.11,0,.11]){box(k1,.067,.05,.045,rail,x,.185,.223);box(k1,.067,.05,.045,rail,x,-.077,.223)}plate(k1,'A1  A2',0,.27,.22,.31,.07,'#d7e2e4','#263e4d');
-  for(let i=0;i<12;i++){const x=-.55+i*.1;box(cabinet,.085,.23,.23,i===11?wireGreen:white,x,.87,-.2);cyl(cabinet,.025,.015,rail,x,.9,-.07);cyl(cabinet,.024,.015,black,x,.8,-.07);plate(cabinet,i===11?'PE':String(i+1),x,.99,-.064,.075,.05,'#e5e9e7','#324854')}
-  // X1 offers explicit didactic test access to the existing circuit nodes. PE is not 0 V.
+  const enclosure=mat(0xbfcbd0,.24,.46),backplate=mat(0xdce1df,.36,.57),ductMat=mat(0xc9d1d1,.04,.65),labelGray='#e9efef',labelInk='#203645';
+  box(cabinet,2.29,.16,.91,dark,0,.24,0);box(cabinet,2.25,2.76,.075,enclosure,0,1.68,-.46);
+  for(const x of [-1.10,1.10]){box(cabinet,.075,2.76,.91,enclosure,x,1.68,0);box(cabinet,.055,2.69,.035,steel,x,1.68,.47)}
+  for(const y of [.34,3.02])box(cabinet,2.25,.075,.91,enclosure,0,y,0);
+  box(cabinet,2.09,2.57,.055,backplate,0,1.68,-.38);
+  for(const x of [-.97,.97])for(const y of [.48,2.88])cyl(cabinet,.026,.014,rail,x,y,-.342,'z',12);
+  function duct(x,y,w,h){
+   box(cabinet,w,h,.14,ductMat,x,y,-.25);
+   const vertical=h>w,n=Math.floor((vertical?h:w)/.117);
+   for(let i=0;i<n;i++){const pos=(i-(n-1)/2)*.117;box(cabinet,vertical?w*.72:.028,vertical?.028:h*.72,.025,rail,x+(vertical?0:pos),y+(vertical?pos:0),-.168)}
+   box(cabinet,vertical?.035:w,.035,vertical?h*.001:.025,steel,x,y,-.165);
+  }
+  duct(-.99,1.68,.14,2.49);duct(.99,1.68,.14,2.49);duct(0,2.10,1.94,.13);duct(0,1.19,1.94,.14);duct(0,.52,1.94,.13);
+  function din(y){box(cabinet,1.92,.13,.06,rail,0,y,-.28);for(const dy of [-.054,.054])box(cabinet,1.92,.022,.035,steel,0,y+dy,-.23);for(let n=0;n<10;n++)box(cabinet,.075,.032,.01,black,-.82+n*.18,y,-.24)}
+  for(const y of [2.50,1.60,.84])din(y);
+  plate(cabinet,'ALIMENTACIÓN Y CONTROL',0,2.89,-.30,1.45,.095,labelGray,labelInk);
+  plate(cabinet,'SECCIONAMIENTO Y POTENCIA',0,1.99,-.30,1.64,.095,labelGray,labelInk);
   const testStrip=group(cabinet);testStrip.visible=false;
   const markers=new Map();
-  for(const t of testTerminals){
-   const x=-.55+(t.number-1)*.1,g=group(testStrip,x,.9,-.015);g.userData.probe=t.key;
-   const m=mat(0xe4b34c,.12,.43);
-   cyl(g,.041,.013,m,0,0,.01,'z',24);
-   const label=plate(g,t.label,0,t.number%2?.15:-.15,.027,.183,.068,'#263f52','#ffffff');
-   markers.set(t.key,{g,m,label});
+  function terminal(parent,id,x,y,z,caption,dy,tagWidth=.18){
+   const p=portById.get(id)||resolvePort(id,id);if(!p)throw Error('Unknown terminal '+id);
+   // Normal socket/screw remains visible; the amber test target is visible only in measurement mode.
+   cyl(parent,.044,.035,black,x,y,z,'z',20);
+   cyl(parent,.031,.044,steel,x,y,z+.004,'z',20);
+   box(parent,.04,.008,.005,dark,x,y,z+.029);
+   const g=group(parent,x,y,z+.037);g.userData.probe=p.key;g.userData.portId=p.id;
+   const m=mat(0xe4b34c,.22,.46);cyl(g,.044,.026,m,0,0,0,'z',24);cyl(g,.016,.028,black,0,0,.004,'z',16);g.visible=false;
+   if(caption){box(parent,tagWidth,.076,.018,white,x,y+dy,z+.027);plate(parent,caption,x,y+dy,z+.038,tagWidth,.075,'#e7ebea','#1c3240')}
+   markers.set(p.id,{g,m,p});
   }
-  // Probe grips and metal tips are visual overlays, never electrical components or pick targets.
+  const lamp=(parent,x,y,z)=>{const m=new T.MeshStandardMaterial({color:0x5d6e72,emissive:0x000000,roughness:.36});cyl(parent,.034,.025,m,x,y,z);return m};
+  // PS1: narrow ventilated power supply, DIN mounting and clearly labelled DC output.
+  const ps=group(cabinet,-.60,2.51,-.20,'PS1'),pscase=mat(0xd9e1df,.15,.49),psface=mat(0x405866,.13,.52);
+  box(ps,.55,.57,.36,pscase);box(ps,.52,.36,.035,psface,0,.035,.192);
+  plate(ps,'PS1',0,.17,.221,.40,.105,'#203c4d');plate(ps,'24 V DC',0,.015,.218,.36,.088,'#e9efef','#203645');
+  for(let i=0;i<5;i++){box(ps,.32,.014,.025,dark,-.025,-.062-i*.025,.213);box(ps,.018,.30,.022,rail,-.246,-.01,-.02)}
+  const psLed=lamp(ps,.195,.015,.225);plate(ps,'DC OK',.15,-.035,.225,.15,.05,'#405866');
+  terminal(ps,'PS1:+',-.125,-.235,.218,'+24 V',.09,.21);terminal(ps,'PS1:M',.125,-.235,.218,'M',.09,.15);
+  // PLC: dark CPU body, removable terminal blocks, front status legends and independent I/O.
+  const plc=group(cabinet,.29,2.50,-.20,'PLC'),cpu=mat(0x253d4a,.19,.52),cpuTrim=mat(0x648292,.12,.43);
+  box(plc,1.09,.58,.36,cpu);box(plc,1.07,.08,.04,cpuTrim,0,.18,.194);box(plc,.91,.24,.038,black,0,-.035,.199);
+  plate(plc,'PLC / CPU',-.04,.155,.224,.71,.095,'#395e73');
+  const leds={run:lamp(plc,-.37,.02,.23),stop:lamp(plc,-.13,.02,.23),start:lamp(plc,.12,.02,.23),q:lamp(plc,.37,.02,.23)};
+  for(const [x,name] of [[-.37,'RUN'],[-.13,'I0.0'],[.12,'I0.1'],[.37,'Q0.0']])plate(plc,name,x,-.057,.225,.225,.067,'#263b47');
+  box(plc,.48,.12,.07,pscase,-.27,.232,.182);box(plc,1.02,.12,.07,pscase,0,-.235,.182);
+  terminal(plc,'PLC:L+',-.37,.235,.232,'L+',-.075,.13);terminal(plc,'PLC:M',-.11,.235,.232,'M',-.075,.13);
+  terminal(plc,'PLC:I0.0',-.35,-.23,.232,'I0.0',.075,.20);terminal(plc,'PLC:I0.1',0,-.23,.232,'I0.1',.075,.20);terminal(plc,'PLC:Q0.0',.35,-.23,.232,'Q0.0',.075,.20);
+  // QS1: rotary local isolator (its position follows the existing live state).
+  const qs=group(cabinet,-.64,1.61,-.19,'QS1'),qsShell=mat(0xe2e4df,.12,.55),isolationRed=mat(0xb94137,.05,.57);
+  box(qs,.54,.59,.37,qsShell);box(qs,.43,.32,.045,mat(0xd7af35),0,.005,.208);cyl(qs,.143,.05,dark,0,.003,.244);
+  const qsHandle=group(qs,0,.003,.286);box(qsHandle,.19,.075,.072,isolationRed);cyl(qsHandle,.061,.035,isolationRed,0,0,.039);
+  plate(qs,'QS1',0,.176,.269,.32,.066,'#203a4d');plate(qs,'0 / I',0,-.13,.24,.26,.068,'#e7eae4','#293b42');
+  terminal(qs,'QS1:1',0,.255,.210,'1',.077,.103);terminal(qs,'QS1:2',0,-.255,.210,'2',-.077,.103);
+  // F2: distinctly slender fuse holder with pull-out carrier, neutral state depiction.
+  const f2=group(cabinet,-.06,1.60,-.18,'F2'),fuseWhite=mat(0xd9e0db,.12,.50),fuseHandle=mat(0x405058,.15,.48);
+  box(f2,.35,.65,.41,fuseWhite);box(f2,.29,.43,.075,fuseHandle,0,.025,.243);box(f2,.235,.19,.045,mat(0xbb8b39),0,.115,.293);box(f2,.19,.037,.058,dark,0,.07,.327);
+  plate(f2,'F2',0,-.115,.291,.26,.102,'#e5e9e5','#263b47');plate(f2,'FUSIBLE',0,.223,.264,.29,.068,'#e5e9e5','#263b47');
+  terminal(f2,'F2:1',0,.29,.245,'1',.077,.10);terminal(f2,'F2:2',0,-.29,.245,'2',-.077,.10);
+  // K1: relay on socket, front face differentiates coil and switching contact without revealing fault.
+  const k1=group(cabinet,.56,1.61,-.18,'K1'),relayBase=mat(0x263e48,.25,.48),relayCover=mat(0x607a88,.21,.33);
+  box(k1,.65,.62,.40,relayBase);box(k1,.40,.35,.10,relayCover,0,.008,.248);
+  box(k1,.35,.09,.028,steel,0,.14,.310);plate(k1,'K1',0,.14,.331,.30,.082,'#dfe8e9','#213746');
+  box(k1,.28,.16,.025,dark,0,-.01,.31);plate(k1,'RELÉ',0,-.015,.329,.28,.095,'#35596c');
+  for(const x of [-.17,.17]){box(k1,.20,.10,.045,pscase,x,.26,.206);box(k1,.20,.10,.045,pscase,x,-.26,.206)}
+  terminal(k1,'K1:A1',-.17,.255,.24,'A1',.077,.14);terminal(k1,'K1:A2',-.17,-.255,.24,'A2',-.077,.14);
+  terminal(k1,'K1:13',.17,.255,.24,'13',.077,.14);terminal(k1,'K1:14',.17,-.255,.24,'14',-.077,.14);
+  // X1: readable numbered blocks with permanent function labels. PE is not a measurement node.
+  const x1=group(cabinet,0,.85,-.13,'X1');
+  const terminalPitch=.158;
+  for(let i=0;i<12;i++){
+   const x=(i-5.5)*terminalPitch,t=testTerminals[i],material=i===11?wireGreen:t.key==='zero'?mat(0x5086aa):t.key==='supply'||t.key==='local'?mat(0xb45b50):mat(0xd9dedb,.1);
+   box(x1,.145,.32,.28,material,x,0,0);box(x1,.139,.055,.034,black,x,-.116,.153);
+   plate(x1,i===11?'PE':String(t.number),x,.128,.156,.13,.070,'#f1f3ed','#233640');
+   if(t)terminal(x1,t.key,x,-.007,.161,'',0);else{cyl(x1,.039,.025,steel,x,-.007,.161);box(x1,.035,.008,.004,dark,x,-.007,.179);box(x1,.14,.045,.02,yellow,x,-.08,.156)}
+   plate(x1,i===11?'PE':t.label,x,-.212,.16,.154,.086,'#243f51');
+  }
+  plate(cabinet,'X1 · REGLETA DE PRUEBA',0,1.085,-.075,1.52,.092,labelGray,labelInk);
+  // Probe grips and cable overlays, positioned by physical port identity, not merely by electrical node.
   const leads={};
   for(const [side,color] of [['red',0xc93038],['black',0x202c34]]){
    const g=group(testStrip);g.userData.ignorePick=true;g.visible=false;
-   const grip=mat(color,.04,.64);
-   cyl(g,.013,.105,steel,0,0,.065,'z',12);
-   cyl(g,.027,.12,grip,0,0,.178,'z',16);
-   cyl(g,.04,.025,grip,0,0,.115,'z',16);
-   cyl(g,.018,.055,rubber,0,0,.26,'z',14);
+   const grip=mat(color,.04,.64);cyl(g,.013,.105,steel,0,0,.065,'z',12);cyl(g,.027,.12,grip,0,0,.178,'z',16);cyl(g,.04,.025,grip,0,0,.115,'z',16);cyl(g,.018,.055,rubber,0,0,.26,'z',14);
    leads[side]={g,grip,key:null,cable:null};
   }
-  for(let i=0;i<4;i++){const x=-.45+i*.25;line(cabinet,[[x,2.27,-.07],[x,2.19,-.035],[x+.09,2.09,-.09]], [wireRed,wireBlue,wireBlack,wireBlack][i],.014);line(cabinet,[[x,1.32,-.03],[x,1.21,-.03],[x+.05,1.13,-.10]],[wireRed,wireBlue,wireBlack,wireBlue][i],.016)}
-  line(cabinet,[[.40,2.31,-.001],[.40,2.24,-.02],[.55,2.16,-.095]],wireRed,.014);line(cabinet,[[.54,2.31,-.001],[.54,2.23,-.025],[.65,2.16,-.095]],wireBlue,.014);
-  for(let i=0;i<8;i++){const x=-.55+i*.13;line(cabinet,[[x,.78,-.056],[x,.70,-.035],[x+.035,.57,-.085]],i%2?wireBlue:wireBlack,.012)}
-  plate(cabinet,'X1 · BORNES',0,.65,-.13,.60,.075,'#e3e9e8','#2b4959');
-  line(cabinet,[[-.44,1.92,-.015],[-.44,2.02,-.04],[-.23,2.08,-.13]],wireRed,.016);line(scene,[[-2.2,.36,.15],[-1.95,.2,.17],[-1.8,.18,.06],[3.3,.18,.06],[3.3,.82,.86]],wireBlack,.038);
-  const hinge=group(cabinet,-.91,1.68,.48),door=group(hinge,.88,0,0);box(door,1.78,2.72,.075,white);box(door,1.45,.31,.025,dark,0,.85,.047);plate(door,'CE-01',0,.89,.064,1.34,.19);plate(door,'CUADRO ELÉCTRICO',0,.65,.064,1.34,.16,'#e5e9e7','#263d4c');warningSign(door,0,.25,.065);
-  const insidePlate=plate(door,'CE-01',0,.89,-.043,1.28,.19);insidePlate.rotation.y=Math.PI;box(door,.08,.30,.095,dark,.72,-.06,.08);
+  // Individually routed labelled tails disappear into ducts; enclosed routes are not a physical wiring plan.
+  const tails=[
+   [-.725,2.28,wireRed],[-.475,2.28,wireBlue],[-.08,2.28,wireBlack],[.29,2.28,wireBlack],[.64,2.28,wireBlack],
+   [-.64,1.355,wireRed],[-.06,1.31,wireRed],[.39,1.355,wireBlue],[.73,1.355,wireBlack]
+  ];
+  for(const [x,y,m] of tails){line(cabinet,[[x,y,-.015],[x,y-.065,.005],[x+.035,y-.11,-.13]],m,.015);box(cabinet,.045,.035,.032,white,x,y-.038,.02)}
+  for(let i=0;i<12;i++){
+   const x=(i-5.5)*terminalPitch,m=i===11?wireGreen:i===10?wireBlue:i<2?wireRed:wireBlack;
+   line(cabinet,[[x,.69,-.03],[x,.63,.01],[x+.025,.55,-.13]],m,.013);box(cabinet,.043,.035,.028,white,x,.662,-.003);
+   if(i===11)for(const y of [.62,.65])box(cabinet,.032,.012,.027,yellow,x,y,-.001);
+  }
+  for(const [x,y] of [[-.64,1.865],[-.06,1.89],[.39,1.865],[.73,1.865]])line(cabinet,[[x,y,-.02],[x,y+.065,.005],[x+.03,2.035,-.13]],x<0?wireRed:wireBlack,.015);
+  line(scene,[[-2.2,.36,.15],[-1.95,.2,.17],[-1.8,.18,.06],[3.3,.18,.06],[3.3,.82,.86]],wireBlack,.038);
+  const hinge=group(cabinet,-1.15,1.68,.49),door=group(hinge,1.11,0,0);box(door,2.25,2.73,.075,white);box(door,1.72,.31,.025,dark,0,.85,.047);plate(door,'CE-01',0,.89,.064,1.53,.19);plate(door,'CUADRO ELÉCTRICO',0,.65,.064,1.63,.16,'#e5e9e7','#263d4c');warningSign(door,0,.25,.065);
+  const insidePlate=plate(door,'CE-01',0,.89,-.043,1.45,.19);insidePlate.rotation.y=Math.PI;box(door,.08,.30,.095,dark,.94,-.06,.08);
   const panel=group(scene,-.85,.78,1.09,'S0');box(panel,.72,.24,.49,dark);box(panel,.63,.035,.40,white,0,.14,0);
   function push(color,x,action){const g=group(panel,x,.16,0,'S0');g.userData.action=action;cyl(g,.126,.035,black,0,0,0,'y');cyl(g,.092,.07,mat(color),0,.05,0,'y');return g}
   push(0x20965c,-.18,'start');const stopButton=push(0xb43b34,.18,'stop');plate(panel,'S1  /  S0',0,.015,.25,.59,.14);
-  let target=new T.Vector3(.2,1.3,0),radius=10.4,yaw=.50,pitch=.36,doorOpen=true,doorAngle=-1.85,state=observable(),selected=null,outline=null;
+  let target=new T.Vector3(.2,1.3,0),radius=10.4,yaw=.50,pitch=.36,doorOpen=true,doorAngle=-1.85,state=observable(),selected=null,outline=null,focusMode='general',autoFitTerminals=false;
   function cameraUpdate(){const frame=cameraFrame({target:target.toArray(),radius,yaw,pitch});target.set(...frame.target);pitch=frame.pitch;camera.position.set(...frame.position);camera.lookAt(target)}
-  function zoom(factor){radius=clamp(camera.position.distanceTo(target)*factor,1.75,14);cameraUpdate()}
-  function preset(key){const p={general:[.2,1.35,0,10.4,.50,.36],cabinet:[-2.8,1.77,.02,4.85,.04,.10],terminals:[-2.83,.93,.01,2.1,.02,.055],motor:[3.25,1.0,.93,3.2,.65,.28],belt:[1.7,1.15,0,8.0,.46,.52]}[key];if(!p)return;target.set(...p.slice(0,3));[radius,yaw,pitch]=p.slice(3);if(key==='cabinet'||key==='terminals')doorOpen=true;cameraUpdate()}
-  function resize(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;r.setSize(w,h,false);camera.aspect=w/h;camera.fov=clamp(39-(camera.aspect-2.6)*4.4,27,39);camera.updateProjectionMatrix();cameraUpdate()}
+  function zoom(factor){autoFitTerminals=false;radius=clamp(camera.position.distanceTo(target)*factor,1.75,14);cameraUpdate()}
+  function setFov(){camera.fov=focusMode==='detail'||focusMode==='terminals'?27:clamp(39-(camera.aspect-2.6)*4.4,27,39);camera.updateProjectionMatrix()}
+  function preset(key){
+   const p={general:[.2,1.35,0,10.4,.50,.36],cabinet:[-2.8,1.77,.02,5.25,.02,.06],terminals:[-2.80,.91,.14,1.85,.01,.055],motor:[3.25,1.0,.93,3.2,.65,.28],belt:[1.7,1.15,0,8.0,.46,.52]}[key];if(!p)return;
+   focusMode=key;autoFitTerminals=key==='terminals';target.set(...p.slice(0,3));[radius,yaw,pitch]=p.slice(3);if(key==='cabinet'||key==='terminals')doorOpen=true;setFov();
+   if(key==='terminals')radius=Math.max(1.75,2.48/(2*Math.tan(camera.fov*Math.PI/360)*Math.max(.5,camera.aspect)));cameraUpdate();
+  }
+  function resize(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;r.setSize(w,h,false);camera.aspect=w/h;setFov();if(focusMode==='terminals'&&autoFitTerminals)radius=Math.max(1.75,2.48/(2*Math.tan(camera.fov*Math.PI/360)*Math.max(.5,camera.aspect)));cameraUpdate()}
   const observer=new ResizeObserver(resize);observer.observe(stage);cameraUpdate();hinge.rotation.y=doorAngle;
   function highlight(object){if(outline){scene.remove(outline);outline.geometry.dispose();outline.material.dispose();outline=null}selected=object;if(object){outline=new T.BoxHelper(object,0xe7a526);scene.add(outline)}}
-  function select(id){let object=null;scene.traverse(o=>{if(!object&&o.userData.component===id)object=o});highlight(object);if(object)preset(['PLC','QS1','F2','K1'].includes(id)?'cabinet':id==='M1'?'motor':id==='CV-01'?'belt':'general')}
+  function select(id){let object=null;scene.traverse(o=>{if(!object&&o.userData.component===id)object=o});highlight(object);if(!object)return;if(id==='X1'){preset('terminals');return}if(['PS1','PLC','QS1','F2','K1'].includes(id)){doorOpen=true;focusMode='detail';object.getWorldPosition(target);target.z+=.12;radius=id==='PLC'?2.45:2.08;yaw=.015;pitch=.045;setFov();cameraUpdate()}else preset(id==='M1'?'motor':id==='CV-01'?'belt':'general')}
   let measuring=false,replaceAnim=null;
-  function setMeasuring(on){measuring=on;testStrip.visible=on;if(on)doorOpen=true;stage.classList.toggle('is-measuring',on)}
+  function setMeasuring(on){measuring=on;testStrip.visible=on;for(const {g} of markers.values())g.visible=on;if(on)doorOpen=true;stage.classList.toggle('is-measuring',on)}
   function setProbes(red,black){
    for(const [key,{m}] of markers)m.color.set(key===red&&key===black?0x9a6fca:key===red?0xd94343:key===black?0x283641:0xe4b34c);
    for(const [side,key] of [['red',red],['black',black]]){
@@ -297,7 +377,7 @@ Miki.Motor3D=(()=>{
     const token=marker?key+':'+offset:null;if(l.key===token)continue;l.key=token;
     if(l.cable){testStrip.remove(l.cable);l.cable.geometry.dispose();l.cable=null}
     l.g.visible=!!marker;if(!marker)continue;
-    const x=marker.g.position.x+offset,y=marker.g.position.y,z=marker.g.position.z;
+    const anchor=marker.g.getWorldPosition(new T.Vector3());testStrip.worldToLocal(anchor);const x=anchor.x+offset,y=anchor.y,z=anchor.z;
     l.g.position.set(x,y,z);l.g.rotation.x=.22;
     const direction=side==='red'?-1:1;
     const curve=new T.CatmullRomCurve3([new T.Vector3(x,y-.06,z+.29),new T.Vector3(x+direction*.10,y-.18,z+.39),new T.Vector3(x+direction*.25,y-.40,z+.24),new T.Vector3(x+direction*.32,y-.54,z+.16)]);
@@ -314,20 +394,20 @@ Miki.Motor3D=(()=>{
   const ray=new T.Raycaster(),pointer=new T.Vector2();let drag=null;
   const canvas=r.domElement;canvas.addEventListener('contextmenu',e=>e.preventDefault());
   canvas.addEventListener('pointerdown',e=>{drag={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false,pan:e.button===2||e.shiftKey};canvas.setPointerCapture(e.pointerId)});
-  canvas.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;if(Math.abs(dx)+Math.abs(dy)>2)drag.moved=true;if(drag.pan){const right=new T.Vector3(Math.cos(yaw),0,-Math.sin(yaw));target.addScaledVector(right,-dx*radius*.0017);target.y+=dy*radius*.0017;}else{yaw-=dx*.007;pitch=Math.max(.06,Math.min(1.43,pitch+dy*.007))}cameraUpdate()});
+  canvas.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;if(Math.abs(dx)+Math.abs(dy)>2){drag.moved=true;autoFitTerminals=false}if(drag.pan){const right=new T.Vector3(Math.cos(yaw),0,-Math.sin(yaw));target.addScaledVector(right,-dx*radius*.0017);target.y+=dy*radius*.0017;}else{yaw-=dx*.007;pitch=Math.max(.06,Math.min(1.43,pitch+dy*.007))}cameraUpdate()});
   canvas.addEventListener('pointerup',e=>{if(!drag)return;const click=!drag.moved&&!drag.pan;drag=null;if(!click)return;const rect=canvas.getBoundingClientRect();pointer.set((e.clientX-rect.left)/rect.width*2-1,-(e.clientY-rect.top)/rect.height*2+1);ray.setFromCamera(pointer,camera);
    const hit=ray.intersectObjects(scene.children.filter(o=>o!==outline),true).find(h=>visibleObject(h.object));if(!hit)return;
    let o=hit.object;while(o&&!o.userData.component&&!o.userData.probe)o=o.parent;if(!o)return;
-   if(measuring){if(o.userData.probe)onProbe(o.userData.probe);return}
+   if(measuring){if(o.userData.probe)onProbe(o.userData.probe,o.userData.portId);else if(o.userData.component)onSelect(o.userData.component);return}
    if(!o.userData.component)return;highlight(o);onSelect(o.userData.component);if(o.userData.action)onAction(o.userData.action);
   });
   canvas.addEventListener('pointercancel',()=>{drag=null});canvas.addEventListener('lostpointercapture',()=>{drag=null});canvas.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(e.deltaY*.0012))},{passive:false});
   canvas.addEventListener('keydown',e=>{if(['+','=','-','0','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)){e.preventDefault();if(e.key==='0')preset('general');else if(e.key==='+'||e.key==='=')zoom(.85);else if(e.key==='-')zoom(1.18);else{yaw+=(e.key==='ArrowLeft'?-.13:e.key==='ArrowRight'?.13:0);pitch=Math.max(.06,Math.min(1.43,pitch+(e.key==='ArrowUp'?.09:e.key==='ArrowDown'?-.09:0)));cameraUpdate()}}});
   function light(m,on){m.color.set(on?0x26c882:0x586b72);m.emissive.set(on?0x1dbf72:0x000000);m.emissiveIntensity=on?.8:0}
-  function update(v){state=v;light(leds.run,true);light(leds.stop,v.stopOk);light(leds.start,v.start);light(leds.q,v.q);stage.dataset.motor=v.motor?'running':'stopped';stage.dataset.order=v.q?'on':'off'}
+  function update(v){state=v;light(psLed,true);qsHandle.rotation.z=v.live?Math.PI/2:0;light(leds.run,true);light(leds.stop,v.stopOk);light(leds.start,v.start);light(leds.q,v.q);stage.dataset.motor=v.motor?'running':'stopped';stage.dataset.order=v.q?'on':'off'}
   let last=performance.now(),travel=0;
   function tick(now){requestAnimationFrame(tick);const dt=Math.min(.05,(now-last)/1000);last=now;if(!visible()||!stage.getClientRects().length)return;if(state.motor){travel=(travel+dt*.83)%4.25;fan.rotation.z-=dt*12;treads.forEach((o,i)=>o.position.x=-2.15+(i*.16+travel)%4.3);crate.position.x=-1.93+(travel%3.86)}if(replaceAnim){const a=replaceAnim,p=clamp((now-a.start)/1150,0,1);a.object.position.copy(a.base);a.object.position.z+=Math.sin(Math.PI*p)*.42;if(p>=1)replaceAnim=null}doorAngle+=((doorOpen?-1.85:0)-doorAngle)*Math.min(1,dt*8);hinge.rotation.y=doorAngle;outline?.update();r.render(scene,camera)}
   requestAnimationFrame(tick);update(state);return {update,resize,preset,zoom,select,setMeasuring,setProbes,replaceComponent,door(){doorOpen=!doorOpen}};
  }
- return {mount,observable,cameraFrame,testTerminals,meterReading,meterModes,meterRanges};
+ return {mount,observable,cameraFrame,testTerminals,meterReading,meterModes,meterRanges,cabinetCatalog,physicalPorts,resolvePort,componentPorts};
 })();
