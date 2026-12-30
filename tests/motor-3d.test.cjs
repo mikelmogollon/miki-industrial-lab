@@ -20,3 +20,27 @@ test('Local Three.js module and MIT license are available offline',()=>{
  assert.match(read('docs/three-LICENSE.txt'),/MIT License/);
  assert.match(read('js/motor-3d.js'),/import\('\.\/three\.module\.min\.js'\)/);
 });
+test('The initial loading mask is synchronous, local to the 3D viewport and reversible',()=>{
+ const make=()=>{const classes=new Set();return {classList:{toggle:(k,on)=>on?classes.add(k):classes.delete(k),contains:k=>classes.has(k)},children:[],attrs:{},append(...nodes){this.children.push(...nodes)},setAttribute(k,v){this.attrs[k]=v}}};
+ ctx.document={createElement:()=>make()};
+ const host=make(),area=make(),svg={parentElement:area};
+ const pending=ctx.Miki.Motor3D.loadingViewport(host,svg),loader=area.children[0];
+ assert.equal(host.classList.contains('scene3d-pending'),true);
+ assert.equal(area.classList.contains('scene3d-pending-viewport'),true);
+ assert.equal(area.attrs['aria-busy'],'true');
+ assert.equal(loader.hidden,false);
+ pending(false);
+ assert.equal(area.classList.contains('scene3d-pending-viewport'),false);
+ assert.equal(host.classList.contains('scene3d-pending'),false);
+ assert.equal(area.attrs['aria-busy'],'false');
+ assert.equal(loader.hidden,true);
+ pending(true);assert.equal(loader.hidden,false);
+ delete ctx.document;
+ for(const f of ['js/motor-3d.js','js/industrial-3d.js']){
+  const s=read(f);
+  assert.match(s,/const pending=(?:Miki\.Motor3D\.)?loadingViewport\(host,svg\)/);
+  assert.match(s,/if\(on\)renderer\?\.firstFrame\(\);pending\(false\)/);
+  assert.match(s,/loading=true;pending\(true\)/);
+ }
+ assert.match(read('css/motor-3d.css'),/\.scene3d-pending-viewport>svg\{visibility:hidden!important/);
+});

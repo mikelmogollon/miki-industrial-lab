@@ -218,3 +218,14 @@
  .lab-views-ready .lab-station-main:has(>#pilotPlant .industrial3d-active .industrial-probe-bar:not([hidden])){--cabinet-layout-height:max(var(--lab-plant-height),620px)}
 }
 @media(max-width:455px){.n1-immersive .lab-station-main:has(>.lab-level-plant .motor3d-measuring){grid-template-rows:max(var(--lab-plant-height),825px) 26px var(--lab-tools-height) 26px}}
+
+/* Mask the live 2D fallback from the moment the main 3D view mounts until its first frame. */
+.scene3d-pending-viewport{position:relative}
+.scene3d-pending-viewport>svg{visibility:hidden!important;pointer-events:none!important}
+.scene3d-pending .n1-camera-bar,.scene3d-pending .station-nav,.scene3d-pending .camera-toolbar,.scene3d-pending .canvas-help{display:none!important}
+.scene3d-pending .motor3d-bar{visibility:hidden}
+.scene3d-loader{position:absolute;inset:0;z-index:5;display:grid;place-content:center;justify-items:center;gap:9px;background:#e6edf1;color:#38556a;border-radius:7px;font-size:13px;font-weight:600;pointer-events:none}
+.scene3d-loader[hidden]{display:none!important}
+.scene3d-loader:before{content:'';width:24px;height:24px;border:3px solid #c1d0da;border-top-color:#194e72;border-radius:50%;animation:scene3d-wait .8s linear infinite}
+@keyframes scene3d-wait{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.scene3d-loader:before{animation:none}}

@@ -23,3 +23,6 @@
 
 ## Probar
 En GitHub Desktop seleccionar experimental-3d-v0.9.0, Fetch origin y Pull origin. En VS Code abrir la carpeta completa, ejecutar node preview.cjs y abrir http://127.0.0.1:4191/ en Brave (usar la dirección que indique la terminal). Entrar en Práctica libre y seleccionar nivel/caso. No abrir el HTML aislado mediante file://.
+
+## Ajuste de transición inicial
+El SVG principal se oculta sin esperar a WebGL, mediante una máscara de carga compartida por los dos visores. Al presentar el primer fotograma se retira la máscara; si falla la inicialización, se restaura el SVG y la opción de reintentar. No afecta a las miniplantas ni a los esquemas. Verificación: 173/173 pruebas automatizadas; 15/15 casos cargan en navegador real con el SVG principal oculto, indicador retirado y canvas visible. Carga lenta simulada (5 s de retraso en el módulo 3D) y fallo de descarga simulado: respaldo visible en N1, N2 y N5. No se modifica la simulación ni la paleta.

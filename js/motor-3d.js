@@ -51,9 +51,16 @@ Miki.Motor3D=(()=>{
   for(let i=0;i<3;i++){if(dir[i]>.0001)d=Math.min(d,(max[i]-t[i])/dir[i]);else if(dir[i]<-.0001)d=Math.min(d,(min[i]-t[i])/dir[i])}
   return {target:t,position:t.map((n,i)=>n+d*dir[i]),radius:d,pitch};
  }
+ // Both 3D renderers use a loading mask before the first paint, never a 2D preview.
+ function loadingViewport(host,svg){
+  const area=svg.parentElement,loader=el('div','scene3d-loader'),label=el('span','','Cargando fábrica 3D…');
+  loader.setAttribute('role','status');loader.setAttribute('aria-live','polite');loader.append(label);area.append(loader);
+  const pending=on=>{host.classList.toggle('scene3d-pending',on);area.classList.toggle('scene3d-pending-viewport',on);area.setAttribute('aria-busy',String(on));loader.hidden=!on};
+  pending(true);return pending;
+ }
  function mount(host,svg,onSelect,onAction){
   const area=svg.parentElement,bar=el('div','motor3d-bar'),stage=el('div','motor3d-stage'),message=el('span','motor3d-message','Preparando instalación 3D…'),tools=el('div','motor3d-tools');
-  stage.hidden=true;area.append(stage);host.prepend(bar);let state=observable(),renderer=null,enabled=false,loading=false,wanted=false,contextLost=false;
+  stage.hidden=true;area.append(stage);host.prepend(bar);const pending=loadingViewport(host,svg);let state=observable(),renderer=null,enabled=false,loading=false,wanted=false,contextLost=false;
   let measuring=false,probe='red',selected='',intervention={allowed:null,diagnosed:false,repaired:false};
   let mode='dc',range='auto',placed={red:null,black:null},locations={red:null,black:null},lastOriginal=null,liveNodes={},lastRecord='';
   const meterBar=el('div','motor3d-meter'),repairBar=el('div','motor3d-repair');
@@ -169,10 +176,10 @@ Miki.Motor3D=(()=>{
    setProbe(probe);refreshRepair();
   }
   function selectedComponent(id){viewButtons.forEach((b,k)=>b.setAttribute('aria-pressed',String(k===(id==='X1'?'terminals':id==='M1'?'motor':id==='CV-01'?'belt':id==='S0'?'panel':'cabinet'))));selected=id;cabinetMenu.value=cabinetCatalog[id]&&['PS1','PLC','QS1','F2','K1','X1'].includes(id)?id:'';renderer?.select(id);refreshRepair();onSelect(id)}
-  function show(on){enabled=on;stage.hidden=!on;host.classList.toggle('motor3d-active',on);retry.hidden=on;tools.hidden=!on;message.textContent=on?'Arrastra para girar · rueda para zoom · botón derecho para desplazar':'Vista de respaldo disponible';setMeasuring(measuring,false);refreshRepair();host.dispatchEvent(new CustomEvent('miki-3d-view',{detail:{active:on}}));if(on)renderer?.resize()}
+  function show(on){enabled=on;stage.hidden=!on;host.classList.toggle('motor3d-active',on);retry.hidden=on;tools.hidden=!on;message.textContent=on?'Arrastra para girar · rueda para zoom · botón derecho para desplazar':'Vista de respaldo disponible';setMeasuring(measuring,false);refreshRepair();host.dispatchEvent(new CustomEvent('miki-3d-view',{detail:{active:on}}));if(on)renderer?.firstFrame();pending(false)}
   async function activate(on){
    wanted=on;if(!on){show(false);return}if(renderer){if(contextLost){message.textContent='Esperando recuperación gráfica. Puedes continuar en 2D.';return}show(true);return}if(loading)return;
-   loading=true;retry.hidden=true;message.textContent='Cargando instalación 3D…';
+   loading=true;pending(true);retry.hidden=true;message.textContent='Cargando instalación 3D…';
    try{const T=await import('./three.module.min.js');renderer=build(T,stage,selectedComponent,onAction,choosePoint,()=>enabled);renderer.update(state);const canvas=stage.querySelector('canvas');canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();contextLost=true;show(false);message.textContent='La vista 3D se ha interrumpido. Puedes continuar en 2D.'});canvas.addEventListener('webglcontextrestored',()=>{contextLost=false;if(wanted)show(true)});show(wanted)}
    catch(error){renderer=null;stage.replaceChildren();show(false);message.textContent='No se pudo iniciar la vista 3D. Puedes continuar en 2D.';console.warn('MIKI 3D:',error)}
    finally{loading=false}
@@ -466,7 +473,7 @@ Miki.Motor3D=(()=>{
   function update(v){state=v;light(psLed,true);light(runLamp,v.motor);qsHandle.rotation.z=v.live?Math.PI/2:0;light(leds.run,true);light(leds.stop,v.stopOk);light(leds.start,v.start);light(leds.q,v.q);stage.dataset.motor=v.motor?'running':'stopped';stage.dataset.order=v.q?'on':'off'}
   let last=performance.now(),travel=0;
   function tick(now){requestAnimationFrame(tick);const dt=Math.min(.05,(now-last)/1000);last=now;if(!visible()||!stage.getClientRects().length)return;for(const [button,started] of pulses){const t=clamp((now-started)/240,0,1);button.userData.cap.position.z=.054-.030*Math.sin(Math.PI*t);if(t>=1)pulses.delete(button)}if(state.motor){travel=(travel+dt*.83)%4.25;fan.rotation.z-=dt*12;treads.forEach((o,i)=>o.position.x=-2.15+(i*.16+travel)%4.3);crate.position.x=-1.93+(travel%3.86)}if(replaceAnim){const a=replaceAnim,p=clamp((now-a.start)/1150,0,1);a.object.position.copy(a.base);a.object.position.z+=Math.sin(Math.PI*p)*.42;if(p>=1)replaceAnim=null}doorAngle+=((doorOpen?-1.85:0)-doorAngle)*Math.min(1,dt*8);hinge.rotation.y=doorAngle;outline?.update();r.render(scene,camera)}
-  requestAnimationFrame(tick);update(state);return {update,resize,preset,zoom,select,setMeasuring,setProbes,replaceComponent,door(){doorOpen=!doorOpen}};
+  requestAnimationFrame(tick);update(state);return {update,resize,firstFrame(){resize();if(stage.clientWidth&&stage.clientHeight)r.render(scene,camera)},preset,zoom,select,setMeasuring,setProbes,replaceComponent,door(){doorOpen=!doorOpen}};
  }
- return {mount,observable,cameraFrame,testTerminals,meterReading,meterModes,meterRanges,cabinetCatalog,physicalPorts,resolvePort,componentPorts};
+ return {mount,loadingViewport,observable,cameraFrame,testTerminals,meterReading,meterModes,meterRanges,cabinetCatalog,physicalPorts,resolvePort,componentPorts};
 })();
