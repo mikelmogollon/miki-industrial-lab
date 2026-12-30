@@ -180,3 +180,13 @@
 .industrial3d-active .plant,.industrial3d-active #factoryViewport{position:relative;min-height:230px}
 .industrial3d-active #factoryViewport>svg{visibility:hidden;pointer-events:none}
 .industrial3d-bar{padding:4px 0}.industrial3d-bar .motor3d-tools{flex:1 1 auto}
+/* Shared cabinet probe controls: same measuring circuit as the diagnostic desk. */
+.industrial-probe-bar {display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:6px 8px;background:#edf3f7;border:1px solid #c9d6df;border-radius:6px;margin:0 0 7px}
+.industrial-probe-bar[hidden]{display:none}
+.industrial-probe-bar select{max-width:210px}
+.industrial-probe-bar .industrial-probe-reading{font-weight:700;font-variant-numeric:tabular-nums;color:#214b60;font-size:.81rem}
+.industrial-probe-bar button[aria-pressed=true]{background:#214b60;color:#fff}
+/* Give the pilot room for cabinet inspection without changing its manual resize controls. */
+[data-pilot] .lab-station.lab-views-ready {--lab-plant-height:clamp(455px,54dvh,565px)}
+.industrial3d-bar .motor3d-tools{flex:1 1 540px}
+.industrial-probe-bar{flex-shrink:0}

@@ -126,6 +126,7 @@
  for(const [id,type]of [['sortingStartBtn','start'],['sortingStopBtn','stop'],['sortingLoadBtn','load'],['sortingRearmBtn','rearm'],['sortingAirCutBtn','airCut']])$(id).onclick=()=>action(5,type,type==='load'?$('sortingBoxType').value:undefined);
  for(const [id,type] of [['sequenceStartBtn','start'],['sequenceStopBtn','stop'],['sequenceLoadBtn','load'],['sequenceRearmBtn','rearm']])$(id).onclick=()=>action(4,type);
  for(const [id,type] of [['transferStartBtn','start'],['transferStopBtn','stop'],['transferLoadBtn','load']])$(id).onclick=()=>action(3,type);
+ for(const [id,type,release] of [['sensorStartBtn','start','releaseStart'],['sensorStopBtn','stop','releaseStop']])$(id).onclick=()=>{const before=states[2].id;action(2,type);setTimeout(()=>{if(states[2].id===before)action(2,release)},700)};
  $('boxPresentBtn').onclick=()=>action(2,'box',true);
  $('boxRemoveBtn').onclick=()=>action(2,'box',false);
  if(pilot){

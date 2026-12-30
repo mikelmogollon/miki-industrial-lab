@@ -101,7 +101,7 @@ Miki.WorkspaceViews = (() => {
       const view={viewport,content,kind,ratio,mode:options.level===1&&kind==='diagram'?'fit':'manual',percent:100,effective:100,moving:false};views.set(name,view);
       if(kind==='diagram')mountPan(view);
     }
-    surface(ids.scheme,'.circuit-scroll','svg');
+    surface(ids.scheme,'.circuit-scroll','svg');document.getElementById(ids.scheme)?.addEventListener('miki-sheet-change',scheduleZoom);
     surface(ids.pneumatic,'.pneumatic-scroll','svg');
     surface(ids.grafcet,'.grafcet-drawing','svg');
     surface(ids.plc,null,null,'monitor');
@@ -116,7 +116,7 @@ Miki.WorkspaceViews = (() => {
     function current(){return views.get(activeName)}
     function applyZoom(preserve=true){
       const view=current();if(!view)return;
-      const {viewport,content,kind,ratio}=view;
+      const {viewport,content,kind}=view;const vb=content.getAttribute('viewBox')?.trim().split(/\s+|,/).map(Number),ratio=vb?.[2]>0&&vb?.[3]>0?vb[2]/vb[3]:view.ratio;
       const css=getComputedStyle(viewport),w=viewport.clientWidth-parseFloat(css.paddingLeft||0)-parseFloat(css.paddingRight||0),h=viewport.clientHeight-parseFloat(css.paddingTop||0)-parseFloat(css.paddingBottom||0);
       if(w<=0||h<=0)return;
       const anchor=preserve?scrollAnchor(viewport):null;
