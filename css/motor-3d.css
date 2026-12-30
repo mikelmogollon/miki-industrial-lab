@@ -174,3 +174,9 @@
 .motor3d-meter .motor3d-point{max-width:none}
 @media(max-width:700px){.motor3d-component-menu{max-width:100%;flex:1 1 155px}}
 .n1-immersive .lab-station-side>.lab-station-component[open]:has(.plant-component-info:not(.hidden) .n1-cabinet-ficha:not([hidden])){order:-1}
+
+/* Shared level 2–5 viewport; preserve the live original SVG beneath the renderer. */
+.industrial3d-active .n1-camera-bar,.industrial3d-active .station-nav,.industrial3d-active .camera-toolbar,.industrial3d-active .canvas-help{display:none!important}
+.industrial3d-active .plant,.industrial3d-active #factoryViewport{position:relative;min-height:230px}
+.industrial3d-active #factoryViewport>svg{visibility:hidden;pointer-events:none}
+.industrial3d-bar{padding:4px 0}.industrial3d-bar .motor3d-tools{flex:1 1 auto}

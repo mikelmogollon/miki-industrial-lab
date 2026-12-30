@@ -63,7 +63,7 @@ Miki.UI=(()=>{
   $(i.repairActions).classList.toggle('hidden',!s.diagnosed||s.repaired);$(i.repair).disabled=s.repaired;$(i.feedback).className=s.done?'feedback success':s.feedback?'feedback '+(s.feedbackError?'error':'success'):'';$(i.feedback).textContent=s.done?'Incidencia completada y funcionamiento verificado. Puedes consultar la explicación en el historial.':s.feedback;
   if(s.lastMeasurement){const pairNow=selection(l),volts=Miki.Measurements.value(s,pairNow.red,pairNow.black);set(i.reading,volts===null?'No definido':volts.toFixed(1)+' V');set(i.explain,'Lectura actual · '+v.phase+'. Referencia 0 V; valores ideales de cargas y entradas.')}else{set(i.reading,'— V');set(i.explain,'Selecciona dos puntos y pulsa Medir tensión.')}
   Miki.Workflow.render(c.workflow,s);
-  (l===5?Miki.SortingViews:l>=3?Miki.TransferPlant:Miki.Plant).update(c.plantView,v);
+  (l===5?Miki.SortingViews:l>=3?Miki.TransferPlant:Miki.Plant).update(c.plantView,l===2?{...v,box:s.box}:v);
   if(l<3){c.miniMotor.textContent='Motor: '+(v.motor?'en marcha':'parado');
   c.miniMotor.dataset.state=v.motor?'ok':'stopped';
   c.miniSecond.textContent=l===1?'Salida Q0.0: '+(v.q?'1':'0'):'Sensor B1: '+(v.detect?'detecta':'sin detección');

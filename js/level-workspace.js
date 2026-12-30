@@ -57,6 +57,7 @@ Miki.LevelWorkspace=(()=>{
     });
     layout.phaseButtons[3].lastChild.textContent='Verificar / completar';
     layout.shell.classList.add('lab-level-station');if(level<=4)layout.shell.classList.add('lab-motor-station');
+    if(level>=2&&level<=4)host.addEventListener('miki-3d-select',()=>layout.revealComponent(true));
     host.querySelector('.plant').addEventListener('click',e=>{if(e.target.closest('[data-component]'))layout.revealComponent(true)});
     host.querySelector('.plant').addEventListener('keydown',e=>{if(['Enter',' '].includes(e.key)&&e.target.closest('[data-component]'))layout.revealComponent(true)});
     const views=Miki.WorkspaceViews.mount(layout,{ids:config,level});layout.connectViews(views);
