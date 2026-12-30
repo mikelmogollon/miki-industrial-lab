@@ -190,3 +190,31 @@
 [data-pilot] .lab-station.lab-views-ready {--lab-plant-height:clamp(455px,54dvh,565px)}
 .industrial3d-bar .motor3d-tools{flex:1 1 540px}
 .industrial-probe-bar{flex-shrink:0}
+/* Primary installation view: no rendering-mode switches in normal operation. */
+.motor3d-bar>.n1-camera-button[hidden]{display:none!important}
+.motor3d-bar .motor3d-tools{flex:1 1 540px;min-width:0}
+.motor3d-bar .motor3d-message{flex:1 1 100%;font-size:11px;color:#51697b}
+.motor3d-active .motor3d-bar .motor3d-message,.industrial3d-active .motor3d-bar .motor3d-message{flex-basis:100%}
+.motor3d-bar .motor3d-tools button[aria-pressed=true]:not([aria-label]){background:#214d67;color:#fff;border-color:#214d67}
+.motor3d-stage{background:#bfcbd0;border:1px solid #8e9da6;box-sizing:border-box}
+.industrial-probe-bar{gap:7px;background:#f2f6f7;border-color:#bdcdd5}
+.industrial-probe-bar .n1-camera-button:first-child[aria-pressed=true]{background:#a63039;border-color:#a63039;color:#fff}
+.industrial-probe-bar .n1-camera-button:nth-child(2)[aria-pressed=true]{background:#263946;border-color:#263946;color:#fff}
+/* Cabinet inspection reserves vertical pixels for legible physical references. User can still expand the factory. */
+.lab-station-main>.lab-level-plant:has(.industrial3d-active .industrial-probe-bar:not([hidden])),
+.lab-station-main>#pilotPlant:has(.industrial3d-active .industrial-probe-bar:not([hidden])){min-height:clamp(580px,72dvh,740px)}
+@media(max-width:799px){.motor3d-bar .motor3d-tools{flex-basis:100%}.lab-station-main>.lab-level-plant:has(.industrial3d-active .industrial-probe-bar:not([hidden])),.lab-station-main>#pilotPlant:has(.industrial3d-active .industrial-probe-bar:not([hidden])){min-height:620px}}
+/* Keep the grid track in sync with the enlarged cabinet/meter panel to avoid covering the tools. */
+.lab-views-ready .lab-station-main:has(>.lab-level-plant .industrial3d-active .industrial-probe-bar:not([hidden])),
+.lab-views-ready .lab-station-main:has(>#pilotPlant .industrial3d-active .industrial-probe-bar:not([hidden])) {
+ --cabinet-layout-height:max(var(--lab-plant-height),clamp(580px,72dvh,740px));
+ grid-template-rows:var(--cabinet-layout-height) 26px var(--lab-tools-height) 26px;
+}
+.lab-views-ready .lab-station-main>.lab-level-plant:has(.industrial3d-active .industrial-probe-bar:not([hidden])),
+.lab-views-ready .lab-station-main>#pilotPlant:has(.industrial3d-active .industrial-probe-bar:not([hidden])) {height:var(--cabinet-layout-height);min-height:var(--cabinet-layout-height)}
+.n1-immersive .lab-station-main:has(>.lab-level-plant .motor3d-measuring){grid-template-rows:max(var(--lab-plant-height),660px) 26px var(--lab-tools-height) 26px}
+@media(max-width:799px){
+ .lab-views-ready .lab-station-main:has(>.lab-level-plant .industrial3d-active .industrial-probe-bar:not([hidden])),
+ .lab-views-ready .lab-station-main:has(>#pilotPlant .industrial3d-active .industrial-probe-bar:not([hidden])){--cabinet-layout-height:max(var(--lab-plant-height),620px)}
+}
+@media(max-width:455px){.n1-immersive .lab-station-main:has(>.lab-level-plant .motor3d-measuring){grid-template-rows:max(var(--lab-plant-height),825px) 26px var(--lab-tools-height) 26px}}

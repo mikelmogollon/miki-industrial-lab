@@ -25,3 +25,22 @@ test('Both N5 entry points share 3D explorer; renderer delegates actions to the 
  assert.match(read('js/industrial-3d.js'),/if\(b&&!b.disabled\)b.click\(\)/);
  assert.doesNotMatch(read('js/industrial-3d.js'),/Miki\.(Simulation|Sorting|Transfer|Progression|Storage)\./);
 });
+test('3D is the primary view; SVG remains available if WebGL fails or is interrupted',()=>{
+ for(const f of ['js/industrial-3d.js','js/motor-3d.js']){
+  const source=read(f);
+  assert.doesNotMatch(source,/btn\(['"](?:2D|3D experimental)['"]/);
+  assert.match(source,/Reintentar vista 3D/);
+  assert.match(source,/webglcontextlost/);
+  assert.match(source,/webglcontextrestored/);
+  assert.match(source,/contextLost=true;show\(false\)/);
+  assert.match(source,/if\(contextLost\)/);
+ }
+ assert.match(read('css/motor-3d.css'),/--cabinet-layout-height/);
+});
+test('Physical probe positions sharing an electrical node are selected independently',()=>{
+ const points=[{id:'X4:01',key:'source'},{id:'PS1:+',key:'source'},{id:'X4:03',key:'zero'}];
+ assert.equal(V.resolveProbeTarget(points,'source','PS1:+'),points[1]);
+ assert.equal(V.resolveProbeTarget(points,'source','X4:01'),points[0]);
+ assert.equal(V.resolveProbeTarget(points,'zero','PS1:+'),null);
+ assert.equal(V.resolveProbeTarget(points,'source','unknown'),null);
+});

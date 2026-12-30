@@ -1,4 +1,4 @@
-/* N1 experimental renderer. The simulator remains the authoritative source of every state. */
+/* N1 installation renderer. The simulator remains the authoritative source of every state. */
 Miki.Motor3D=(()=>{
  const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e};
  function observable(v={}){return {motor:!!v.motor,q:!!v.q,stopOk:!!v.stopOk,start:!!v.start,live:!!v.live}}
@@ -52,8 +52,8 @@ Miki.Motor3D=(()=>{
   return {target:t,position:t.map((n,i)=>n+d*dir[i]),radius:d,pitch};
  }
  function mount(host,svg,onSelect,onAction){
-  const area=svg.parentElement,bar=el('div','motor3d-bar'),stage=el('div','motor3d-stage'),message=el('span','motor3d-message','Vista 2D activa'),tools=el('div','motor3d-tools');
-  stage.hidden=true;area.append(stage);host.prepend(bar);let state=observable(),renderer=null,enabled=false,loading=false,wanted=false;
+  const area=svg.parentElement,bar=el('div','motor3d-bar'),stage=el('div','motor3d-stage'),message=el('span','motor3d-message','Preparando instalación 3D…'),tools=el('div','motor3d-tools');
+  stage.hidden=true;area.append(stage);host.prepend(bar);let state=observable(),renderer=null,enabled=false,loading=false,wanted=false,contextLost=false;
   let measuring=false,probe='red',selected='',intervention={allowed:null,diagnosed:false,repaired:false};
   let mode='dc',range='auto',placed={red:null,black:null},locations={red:null,black:null},lastOriginal=null,liveNodes={},lastRecord='';
   const meterBar=el('div','motor3d-meter'),repairBar=el('div','motor3d-repair');
@@ -61,10 +61,11 @@ Miki.Motor3D=(()=>{
   meterBar.setAttribute('role','group');meterBar.setAttribute('aria-label','Multímetro en planta 3D');meterBar.title='Bornes de prueba didácticos X1 del modelo de 24 V CC; no son un plano de montaje real.';
   repairBar.setAttribute('role','group');repairBar.setAttribute('aria-label','Intervención en planta 3D');
   const btn=(name,action,container=bar)=>{const b=el('button','n1-camera-button',name);b.type='button';b.onclick=action;container.append(b);return b};
-  const b2=btn('2D',()=>activate(false)),b3=btn('3D experimental',()=>activate(true));b2.setAttribute('aria-pressed','true');b3.setAttribute('aria-pressed','false');
+  const retry=btn('Reintentar vista 3D',()=>activate(true));retry.hidden=true;
   bar.append(tools,message);tools.hidden=true;
-  const presets=Object.entries({'General':'general','Armario':'cabinet','Bornes X1':'terminals','Motor':'motor','Cinta':'belt','Botonera':'panel'});
-  presets.forEach(([label,key])=>{const b=btn(label,()=>renderer?.preset(key),tools);if(key==='general')b.title='Restablecer cámara a la vista general'});
+  const presets=Object.entries({'General':'general','Armario':'cabinet','Bornes X1':'terminals','Motor':'motor','Cinta':'belt','Botonera':'panel'}),viewButtons=new Map();
+  function chooseView(key){viewButtons.forEach((b,k)=>b.setAttribute('aria-pressed',String(k===key)));renderer?.preset(key)}
+  presets.forEach(([label,key])=>{const b=btn(label,()=>chooseView(key),tools);b.setAttribute('aria-pressed',String(key==='general'));viewButtons.set(key,b);if(key==='general')b.title='Restablecer cámara a la vista general'});
   btn('Abrir / cerrar armario',()=>renderer?.door(),tools);
   btn('−',()=>renderer?.zoom(1.2),tools).setAttribute('aria-label','Alejar cámara 3D');
   btn('+',()=>renderer?.zoom(.83),tools).setAttribute('aria-label','Acercar cámara 3D');
@@ -103,7 +104,7 @@ Miki.Motor3D=(()=>{
    const g=el('optgroup');g.label=cabinetCatalog[id].name;
    for(const p of componentPorts(id))g.append(new Option(p.id+' · '+p.label,p.id));pointSelect.append(g);
   }
-  pointSelect.onchange=()=>{const id=pointSelect.value;if(id){const p=portById.get(id);if(p)renderer?.select(p.component);else renderer?.preset('terminals');choosePoint(p?.key||id,id)}else disconnect(probe)};
+  pointSelect.onchange=()=>{const id=pointSelect.value;if(id){const p=portById.get(id);if(p)renderer?.select(p.component);else chooseView('terminals');choosePoint(p?.key||id,id)}else disconnect(probe)};
   const disconnectButton=btn('Retirar punta',()=>disconnect(probe),probeRow);
   const pointRow=el('div','motor3d-point-row');pointRow.append(pointSelect,disconnectButton);
   const pair=el('div','motor3d-pair');pair.setAttribute('aria-live','polite');
@@ -164,30 +165,30 @@ Miki.Motor3D=(()=>{
   host.addEventListener('miki-3d-new-case',()=>{placed={red:null,black:null};locations={red:null,black:null};lastOriginal=null;lastRecord='';mode='dc';range='auto';setProbe('red',false)});
   function setMeasuring(on,focus=true){
    measuring=on;meterBar.hidden=!enabled||!on;host.classList.toggle('motor3d-measuring',enabled&&on);measureMode.setAttribute('aria-pressed',String(on));renderer?.setMeasuring(on);
-   if(on&&focus)renderer?.preset('terminals');
+   if(on&&focus)chooseView('terminals');
    setProbe(probe);refreshRepair();
   }
-  function selectedComponent(id){selected=id;cabinetMenu.value=cabinetCatalog[id]&&['PS1','PLC','QS1','F2','K1','X1'].includes(id)?id:'';renderer?.select(id);refreshRepair();onSelect(id)}
-  function show(on){enabled=on;stage.hidden=!on;host.classList.toggle('motor3d-active',on);b2.setAttribute('aria-pressed',String(!on));b3.setAttribute('aria-pressed',String(on));tools.hidden=!on;message.textContent=on?'Arrastra para girar · rueda para zoom · botón derecho para desplazar':'Vista 2D activa';setMeasuring(on&&measuring,false);refreshRepair();host.dispatchEvent(new CustomEvent('miki-3d-view',{detail:{active:on}}));if(on)renderer?.resize()}
+  function selectedComponent(id){viewButtons.forEach((b,k)=>b.setAttribute('aria-pressed',String(k===(id==='X1'?'terminals':id==='M1'?'motor':id==='CV-01'?'belt':id==='S0'?'panel':'cabinet'))));selected=id;cabinetMenu.value=cabinetCatalog[id]&&['PS1','PLC','QS1','F2','K1','X1'].includes(id)?id:'';renderer?.select(id);refreshRepair();onSelect(id)}
+  function show(on){enabled=on;stage.hidden=!on;host.classList.toggle('motor3d-active',on);retry.hidden=on;tools.hidden=!on;message.textContent=on?'Arrastra para girar · rueda para zoom · botón derecho para desplazar':'Vista de respaldo disponible';setMeasuring(measuring,false);refreshRepair();host.dispatchEvent(new CustomEvent('miki-3d-view',{detail:{active:on}}));if(on)renderer?.resize()}
   async function activate(on){
-   wanted=on;if(!on){show(false);return}if(renderer){show(true);return}if(loading)return;
-   loading=true;b3.disabled=true;message.textContent='Cargando escena 3D…';
-   try{const T=await import('./three.module.min.js');renderer=build(T,stage,selectedComponent,onAction,choosePoint,()=>enabled);renderer.update(state);show(wanted)}
-   catch(error){show(false);message.textContent=error instanceof TypeError?'No se pudo cargar el módulo 3D. Abre con node preview.cjs y http://127.0.0.1:4191/.':'No se pudo iniciar el render 3D. Puedes continuar en 2D.';console.warn('MIKI 3D:',error)}
-   finally{loading=false;b3.disabled=false}
+   wanted=on;if(!on){show(false);return}if(renderer){if(contextLost){message.textContent='Esperando recuperación gráfica. Puedes continuar en 2D.';return}show(true);return}if(loading)return;
+   loading=true;retry.hidden=true;message.textContent='Cargando instalación 3D…';
+   try{const T=await import('./three.module.min.js');renderer=build(T,stage,selectedComponent,onAction,choosePoint,()=>enabled);renderer.update(state);const canvas=stage.querySelector('canvas');canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();contextLost=true;show(false);message.textContent='La vista 3D se ha interrumpido. Puedes continuar en 2D.'});canvas.addEventListener('webglcontextrestored',()=>{contextLost=false;if(wanted)show(true)});show(wanted)}
+   catch(error){renderer=null;stage.replaceChildren();show(false);message.textContent='No se pudo iniciar la vista 3D. Puedes continuar en 2D.';console.warn('MIKI 3D:',error)}
+   finally{loading=false}
   }
   return {update(v){state=observable(v);liveNodes=Object.fromEntries(testTerminals.filter(t=>Object.hasOwn(v.nodes||{},t.key)).map(t=>[t.key,v.nodes[t.key]]));renderer?.update(state);syncMeter()},activate,select(id){selected=id;cabinetMenu.value=cabinetCatalog[id]&&['PS1','PLC','QS1','F2','K1','X1'].includes(id)?id:'';refreshRepair();if(enabled)renderer?.select(id)},measureComponent(id){if(!enabled)return;setMeasuring(true,false);renderer?.select(id);if(id==='M1'||id==='S0')renderer?.preset('terminals')},connectPort(key,id){if(!enabled)return;setMeasuring(true,false);const p=resolvePort(key,id);if(p){renderer?.select(p.component);choosePoint(key,p.id)}}};
  }
  function build(T,stage,onSelect,onAction,onProbe,visible){
-  const scene=new T.Scene();scene.background=new T.Color(0xdce5e9);scene.fog=new T.Fog(0xdce5e9,22,48);
+  const scene=new T.Scene();scene.background=new T.Color(0xbfcbd0);scene.fog=new T.Fog(0xbfcbd0,22,48);
   const camera=new T.PerspectiveCamera(39,1,.05,70),r=new T.WebGLRenderer({antialias:true,alpha:false});
-  r.setPixelRatio(Math.min(window.devicePixelRatio||1,1.7));r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;r.outputColorSpace=T.SRGBColorSpace;r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.22;
+  r.setPixelRatio(Math.min(window.devicePixelRatio||1,1.7));r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;r.outputColorSpace=T.SRGBColorSpace;r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.08;
   r.domElement.setAttribute('aria-label','Vista 3D interactiva de la estación CV-01');r.domElement.tabIndex=0;stage.append(r.domElement);
-  const hemi=new T.HemisphereLight(0xffffff,0x8292a3,2.4);scene.add(hemi);
-  const key=new T.DirectionalLight(0xfff5e1,3.0);key.position.set(-5,9,6);key.castShadow=true;key.shadow.mapSize.set(1024,1024);Object.assign(key.shadow.camera,{left:-10,right:10,top:8,bottom:-8,near:.1,far:28});key.shadow.bias=-.0002;scene.add(key);
-  const fill=new T.DirectionalLight(0xd5e9ff,1.3);fill.position.set(6,5,-4);scene.add(fill);
+  const hemi=new T.HemisphereLight(0xffffff,0x677c8b,1.65);scene.add(hemi);
+  const key=new T.DirectionalLight(0xfff6e8,2.65);key.position.set(-5,9,6);key.castShadow=true;key.shadow.mapSize.set(1024,1024);Object.assign(key.shadow.camera,{left:-10,right:10,top:8,bottom:-8,near:.1,far:28});key.shadow.bias=-.0002;scene.add(key);
+  const fill=new T.DirectionalLight(0xd4e8ff,1.05);fill.position.set(6,5,-4);scene.add(fill);
   const mat=(color,metalness=0,roughness=.65)=>new T.MeshStandardMaterial({color,metalness,roughness});
-  const steel=mat(0xb7c4c9,.55,.44),dark=mat(0x243b4b,.45,.5),rubber=mat(0x28323b,0,.9),blue=mat(0x315e77,.48,.42),white=mat(0xe4e9e9,.15),black=mat(0x202c34,.12),yellow=mat(0xf4bf40),orange=mat(0xc38342),cardboard=mat(0xbf915a),tape=mat(0xe6c591),rail=mat(0x8999a3,.65),wireRed=mat(0xb53636),wireBlue=mat(0x37699a),wireBlack=mat(0x233440),wireGreen=mat(0x6da147);
+  const steel=mat(0xaebbc0,.42,.49),dark=mat(0x263946,.34,.58),rubber=mat(0x252b30,0,.93),blue=mat(0x245d78,.22,.46),white=mat(0xd9e1e2,.10,.55),black=mat(0x202c34,.12),yellow=mat(0xf4bf40),orange=mat(0xc38342),cardboard=mat(0xc29963),tape=mat(0xe6c591),rail=mat(0x82949c,.42,.5),wireRed=mat(0xb53636),wireBlue=mat(0x37699a),wireBlack=mat(0x233440),wireGreen=mat(0x6da147);
   const group=(parent,x=0,y=0,z=0,id)=>{let g=new T.Group();g.position.set(x,y,z);if(id)g.userData.component=id;parent.add(g);return g};
   function shape(parent,geo,m,x,y,z){const o=new T.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
   const box=(parent,w,h,d,m,x=0,y=0,z=0)=>shape(parent,new T.BoxGeometry(w,h,d),m,x,y,z);
@@ -195,16 +196,16 @@ Miki.Motor3D=(()=>{
   function line(parent,points,m,radius=.022){return shape(parent,new T.TubeGeometry(new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p))),Math.max(12,points.length*7),radius,6,false),m,0,0,0)}
   function plate(parent,text,x,y,z,w=.8,h=.22,bg='#203a4d',fg='#ffffff'){
    const canvas=document.createElement('canvas');canvas.height=192;canvas.width=Math.max(128,Math.min(1536,Math.round(canvas.height*w/h)));const ctx=canvas.getContext('2d');ctx.fillStyle=bg;ctx.fillRect(0,0,canvas.width,canvas.height);ctx.font='bold 124px Segoe UI, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=fg;ctx.fillText(text,canvas.width/2,canvas.height/2,canvas.width*.91);
-   const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;const p=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:tex}));p.position.set(x,y,z);parent.add(p);return p
+   const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=Math.min(4,r.capabilities.getMaxAnisotropy());const p=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:tex}));p.position.set(x,y,z);parent.add(p);return p
   }
   function warningSign(parent,x,y,z){
    const c=document.createElement('canvas');c.width=128;c.height=128;const ctx=c.getContext('2d');
    ctx.fillStyle='#f8c840';ctx.strokeStyle='#20262a';ctx.lineWidth=7;ctx.lineJoin='round';ctx.beginPath();ctx.moveTo(64,8);ctx.lineTo(119,111);ctx.lineTo(9,111);ctx.closePath();ctx.fill();ctx.stroke();
    ctx.fillStyle='#20262a';ctx.beginPath();ctx.moveTo(69,28);ctx.lineTo(45,68);ctx.lineTo(65,68);ctx.lineTo(53,99);ctx.lineTo(84,58);ctx.lineTo(64,58);ctx.closePath();ctx.fill();
-   const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;const p=new T.Mesh(new T.PlaneGeometry(.31,.31),new T.MeshBasicMaterial({map:tex,transparent:true}));p.position.set(x,y,z);parent.add(p);
+   const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=Math.min(4,r.capabilities.getMaxAnisotropy());const p=new T.Mesh(new T.PlaneGeometry(.31,.31),new T.MeshBasicMaterial({map:tex,transparent:true}));p.position.set(x,y,z);parent.add(p);
   }
   // A single uncluttered industrial hall; architecture is outside the diagnostic station.
-  const concrete=mat(0xa6b1b5,.08,.91),wall=mat(0xc9d2d3,0,.85),wallLow=mat(0x9caeb2,0,.83),struct=mat(0x718992,.42,.59),glass=mat(0xb0ccda,.15,.3),safety=mat(0xd9b34d,0,.68);
+  const concrete=mat(0x819197,.04,.89),wall=mat(0xc0cbd0,0,.85),wallLow=mat(0x9caeb2,0,.83),struct=mat(0x748995,.25,.59),glass=mat(0xb0ccda,.15,.3),safety=mat(0xd4a72e,0,.68);
   const floor=shape(scene,new T.PlaneGeometry(80,80),concrete,0,-.045,0);floor.rotation.x=-Math.PI/2;floor.castShadow=false;
   // Floor joints and an understated safety perimeter, not a simulator grid.
   for(let i=-6;i<=6;i++){box(scene,.012,.007,38,wallLow,i*3,-.034,0);box(scene,38,.007,.012,wallLow,0,-.034,i*3)}
@@ -228,7 +229,8 @@ Miki.Motor3D=(()=>{
   for(let y=.22;y<3.2;y+=.25)box(scene,3.75,.026,.025,struct,11,y,-11.856);
   box(scene,4.08,.12,.17,struct,11,3.31,-11.85);
 
-  const base=box(scene,9.3,.16,3.5,mat(0xc4cdd0,.1),.2,.06,0);
+  const base=box(scene,9.3,.16,3.5,mat(0xa5b3ba,.08,.72),.2,.06,0);
+  box(scene,9.2,.032,.06,dark,.2,.125,1.76);
   // Conveyor frame, longitudinal rollers and belt surface. Travel is visual only.
   const belt=group(scene,1.7,0,0,'CV-01');const len=4.8,half=len/2;
   for(const z of [-.68,.68]){
@@ -353,6 +355,7 @@ Miki.Motor3D=(()=>{
   const k1=makeRelay(cabinet,.56,1.61,-.18,'K1');
   // X1: readable numbered blocks with permanent function labels. PE is not a measurement node.
   const x1=group(cabinet,0,.85,-.13,'X1');
+  for(const x of [-.999,.999])box(x1,.075,.36,.33,rail,x,0,0);
   const terminalPitch=.158;
   for(let i=0;i<12;i++){
    const x=(i-5.5)*terminalPitch,t=testTerminals[i],material=i===11?wireGreen:t.key==='zero'?mat(0x5086aa):t.key==='supply'||t.key==='local'?mat(0xb45b50):mat(0xd9dedb,.1);
@@ -385,6 +388,8 @@ Miki.Motor3D=(()=>{
   line(scene,[[-2.2,.36,.15],[-1.95,.2,.17],[-1.8,.18,.06],[3.3,.18,.06],[3.3,.82,.86]],wireBlack,.038);
   const hinge=group(cabinet,-1.15,1.68,.49),door=group(hinge,1.11,0,0);box(door,2.25,2.73,.075,white);box(door,1.72,.31,.025,dark,0,.85,.047);plate(door,'CE-01',0,.89,.064,1.53,.19);plate(door,'CUADRO ELÉCTRICO',0,.65,.064,1.63,.16,'#e5e9e7','#263d4c');warningSign(door,0,.25,.065);
   const insidePlate=plate(door,'CE-01',0,.89,-.043,1.45,.19);insidePlate.rotation.y=Math.PI;box(door,.08,.30,.095,dark,.94,-.06,.08);
+  for(const yy of [-.94,.94]){box(hinge,.13,.23,.09,rail,0,yy,.02);cyl(hinge,.048,.29,steel,0,yy,.085,'y',16)}
+  for(const xx of [-1.03,1.03])box(door,.025,2.48,.016,dark,xx,0,-.045);for(const yy of [-1.28,1.28])box(door,2.08,.025,.016,dark,0,yy,-.045);
   // Industrial pedestal with two independent flush pushbuttons and a truthful motor-running indicator.
   function makePushStation(parent,x,y,z){
    const panel=group(parent,x,y,z,'S0'),body=mat(0x52636c,.18,.44),face=mat(0xdfe4e1,.12,.56);

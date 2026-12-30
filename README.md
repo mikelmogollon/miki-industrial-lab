@@ -72,3 +72,6 @@ La plantilla de fase 3.1 se reutiliza en los quince casos. Acceso por número de
 
 ### v0.9.0 experimental — Armarios y documentación eléctrica
 Armarios 3D con bornas medibles X2–X5, hojas de mando/potencia y Marcha/Paro en nivel 2. [Cambios, pruebas y límites](docs/armarios-bornas-v090.md).
+
+### v0.9.0 - Acabado de la instalación 3D
+La fábrica utiliza 3D como vista principal; conserva un respaldo automático en caso de fallo gráfico, sin selector de modos. Cuadros CE-01 a CE-05, bornas, encuadres de inspección y materiales industriales revisados. [Informe de acabado y pruebas](docs/acabado-3d-v090.md).
